@@ -67,6 +67,35 @@ file name from the title.
 - **First save of a document**: say who will see it (the user + people who can see their agent) and
   offer private. After that, no prompt.
 
+**Images a document embeds** — when the markdown has relative image links (`![alt](assets/x.png)` or
+`<img src="…">` pointing at a local file, not `http(s):`/`data:`), upload them so they render in Oloom
+and reach agents. Access follows the document — a reader of the document sees its images; nobody else.
+This is three MCP calls with one shell step (the byte upload) in the middle:
+
+1. **Describe the images** (shell): run the bundled helper on the markdown file — it finds the
+   relative image links, hashes them, and prints the `files` array ready for step 2:
+   `node skills/docs/scripts/collect_doc_images.mjs <markdown-file>`
+   It returns `{ files:[{path, localPath, sha256, size, contentType, width?, height?}], missing, skipped }`.
+   Report `missing` (links with no file) and `skipped` (remote / unsupported). Limits: png/jpeg/gif/
+   webp/svg, ≤ 5 MB each, ≤ 20 images and ≤ 25 MB per document.
+2. **Reserve the uploads** (MCP): `prepareDocumentAttachments({ docId?, files })` — pass the helper's
+   `files` (drop `localPath`); include `docId` when updating an existing document, omit it for a
+   brand-new one. Each file returns `existing` (same image already stored — nothing to upload) or
+   `upload` with an `uploadUrl`.
+3. **PUT the bytes** (shell) — for every `upload`, use the matching `localPath` from step 1:
+   `curl -sS -X PUT --upload-file "<localPath>" "<uploadUrl>"`  (no `Content-Type` header needed).
+4. **Save with the bindings** (MCP): `saveDocument({ …, attachments: [{ path, attachmentId }] })` —
+   **one entry per image** (both `existing` and `upload`), `path` exactly as written in the markdown.
+   Keep the markdown's relative links unchanged; Oloom rewrites them to signed URLs when it serves the
+   document. Report `unboundImages` from the result (links with no binding → a placeholder in the UI).
+5. Say once, when a document has images: *"Images are stored as-is — check screenshots for secrets"*
+   (text redaction can't see inside an image).
+
+Re-saving unchanged images uploads nothing (dedupe is by content hash per document). A changed or
+added image makes a new version even when the text is identical, so every version keeps its own images.
+`getDocument` returns the images already resolved — its `content`/`markdown` carry signed URLs and it
+adds an `attachments` array — so an agent reading a document can fetch an image and view it directly.
+
 **Updating** — always by `id` (from the save, or `listDocuments`): `getDocument({ id, part: "content" })`
 → edit (in a local file if it is long) → `saveDocument({ id, content, expectedVersion })`. On **409**
 (someone saved a newer version): fetch the latest, show what changed, merge, save again with its
@@ -110,3 +139,4 @@ saved, skipped or redacted. Re-running the import updates the same documents (ma
 - Never save without the user's agreement (asked, or the one-time offer accepted).
 - Never put tokens or keys into a document; the server redacts what it recognizes, but don't rely on it.
 - Only the owner can change or delete a document; for someone else's, save your own copy.
+- Helper scripts in this plugin are zero-dependency Node (`.mjs`), run with `node <script> …` — Node ships with Claude Code / Codex, so there is no install step. Keep new helpers the same way.

@@ -29,7 +29,7 @@ model or a wrong number; commit messages rarely say what was tried and rejected.
    - commits named in the record: `git -C <repo> show --stat <hash>`;
    - commits by files and time: `git -C <repo> log --since=<start - 5 min> --until=<end + 60 min>
      --format='%h %ad %s' -- <the episode's files in that repo>`.
-     `scripts/git_join.py` does this for a saved `getTopic` response.
+     `node scripts/git_join.mjs <topic.json>` does this for a saved `getTopic` response.
    Drop commits that only touched shared journal files (`issues.md`, `MEMORY.md`, notes).
 4. **Get the exact mechanics from the code.** Read the key files at the last commit (or HEAD) for
    parameters, data model and APIs. **The code wins** over a summary when they disagree.
@@ -60,3 +60,4 @@ model or a wrong number; commit messages rarely say what was tried and rejected.
 - An episode with no files cannot be joined by files; look for hashes in its `commits`, or search
   its executions.
 - Prompts and replies may contain secrets; never copy tokens or keys into the document.
+- Helper scripts in this plugin are zero-dependency Node (`.mjs`), run with `node <script> …` — Node ships with Claude Code / Codex, so there is no install step. Keep new helpers the same way.
