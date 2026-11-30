@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// git_join.mjs - join a Sidecar subject's episodes to git: the commits behind each episode.
+// git_join.mjs - join an Oloom topic's episodes to git: the commits behind each episode.
 // Node 18+, zero dependencies (node:* only).
 //
 // Input: a saved getTopic response (the JSON the MCP tool returned) for one subject. For each

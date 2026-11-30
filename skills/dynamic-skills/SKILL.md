@@ -1,13 +1,13 @@
 ---
 name: dynamic-skills
-description: Dynamic skills - reusable instructions (write a design doc, specs, architecture, the user's own procedures) stored in Sidecar and fetched over MCP instead of installed locally. Use ONLY when the user explicitly asks - to list skills, to use a named skill ("use the write-design-doc skill"), or to create, change, turn off or delete a skill. Never on your own initiative.
+description: Dynamic skills - reusable instructions (write a design doc, specs, architecture, the user's own procedures) stored in Oloom and fetched over MCP instead of installed locally. Use ONLY when the user explicitly asks - to list skills, to use a named skill ("use the write-design-doc skill"), or to create, change, turn off or delete a skill. Never on your own initiative.
 ---
 
 # Dynamic skills
 
 Dynamic skills work like local skills (a `SKILL.md`: name, description, markdown body), but
-they live in Sidecar, so they reach every machine at once and the user can grow them. Two layers:
-- **System** skills ship with Sidecar.
+they live in Oloom, so they reach every machine at once and the user can grow them. Two layers:
+- **System** skills ship with Oloom.
 - **My** skills are the user's own, per agent. One with the same name as a system skill replaces it
   for that agent.
 
@@ -27,6 +27,12 @@ Dynamic skills must not get in the way of normal work. Use them only when the us
 - Do not list, suggest or apply a skill on your own, even when one seems to fit.
 - Do not offer to create or update a skill on your own.
 - Do not mention them unless the user does.
+
+**Local stubs are a different path.** A few local skills (`docs`, `design-doc`, `comprehension`,
+`journal`) are thin stubs whose body lives in Oloom as a system skill; the stub fetches it with
+`getSkill` and follows it. Those fire from their own description, the normal way a local skill
+triggers. The "only when asked" rule above is about *discovering and applying skills the user didn't
+invoke* — it does not forbid a stub that the user's own request already triggered.
 
 ## Using skills
 
