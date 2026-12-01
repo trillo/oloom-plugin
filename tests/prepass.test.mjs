@@ -179,6 +179,12 @@ test("Spring detectors, symbols and configuration keys", () => {
     assert.deepEqual(f.configKeys.map((c) => c.key), ["orders.max-items"]);
     const order = m.files.find((x) => x.path.endsWith("Order.java"));
     assert.equal(order.symbols[0].kind, "entity");
+    // Every pre-pass kind must be one saveCodeInventoryBatch accepts (KbSymbol.kind).
+    const SERVER_KINDS = new Set(["class", "method", "function", "endpoint", "handler", "entity", "config-key", "interface", "other"]);
+    const kinds = new Set(m.files.flatMap((x) => (x.symbols || []).map((s) => s.kind)));
+    assert.ok([...kinds].every((k) => SERVER_KINDS.has(k)), [...kinds].join(","));
+    assert.equal(extract("java", "public enum Color { RED }\n").symbols[0].kind, "class");
+    assert.equal(extract("java", "public @interface Audited {}\n").symbols[0].kind, "interface");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -228,4 +234,21 @@ test("plan_batches: start inputs and ordered, capped batches", async () => {
   assert.ok(!order.includes("src/service/util/Strings.java"), "only files to scan");
   assert.ok(batches.every((b) => b.length <= 2));
   assert.ok(batches.some((b) => b.length === 1 && b[0].path === "big/Huge.java"), "an oversized file gets its own batch");
+});
+
+test("--only lists just the chosen files and marks the manifest partial (on-demand)", async () => {
+  const { startInputs } = await import("../skills/code-knowledge/scripts/plan_batches.mjs");
+  const root = repo();
+  try {
+    const m = prepass(root, { only: ["app.py", "src/main/java/acme/*.java"] });
+    assert.equal(m.partial, true);
+    assert.deepEqual(m.files.map((f) => f.path).sort(),
+      ["app.py", "src/main/java/acme/Order.java", "src/main/java/acme/OrderController.java"]);
+    const s = startInputs(m);
+    assert.equal(s.scanType, "on-demand");
+    assert.deepEqual(s.renames, []);
+    assert.equal(prepass(root).partial, false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

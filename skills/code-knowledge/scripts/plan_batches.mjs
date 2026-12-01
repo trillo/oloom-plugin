@@ -42,7 +42,8 @@ export function startInputs(m) {
     defaultBranch: m.repo.defaultBranch,
     manifest: m.files.map((f) => ({ path: f.path, contentHash: f.contentHash, uncommitted: f.uncommitted,
       sizeBytes: f.sizeBytes, language: f.language, lineCount: f.lineCount })),
-    renames: (m.renames || []).map((r) => ({ from: r.from, to: r.to })),
+    renames: m.partial ? [] : (m.renames || []).map((r) => ({ from: r.from, to: r.to })),
+    ...(m.partial ? { scanType: "on-demand" } : {}),
     excluded: m.excluded, uncertain: m.uncertain,
   };
 }

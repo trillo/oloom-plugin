@@ -17,7 +17,7 @@
 //
 // URLs are printed without credentials. Repository identity is the remote URL normalized to
 // host/owner/repo (the same rule the server applies).
-import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, dirname, resolve, basename, extname } from "node:path";
 import { homedir } from "node:os";
@@ -193,7 +193,7 @@ export function check(bootPath) {
       if (!info.isGit) warnings.push(`${cb.name}: not a git repository; files are hashed directly and it is identified by name`);
       else if (!info.remote) warnings.push(`${cb.name}: git repository without a remote; identified by name`);
       else if (!cb.repoUrl) problems.push(`${cb.name}: remote ${info.url} is not a git repository URL`);
-      if (info.isGit && resolve(info.toplevel) !== resolve(path)) {
+      if (info.isGit && realpathSync(info.toplevel) !== realpathSync(path)) {
         warnings.push(`${cb.name}: ${path} is inside the repository at ${info.toplevel}`);
       }
       codebases.push(cb);

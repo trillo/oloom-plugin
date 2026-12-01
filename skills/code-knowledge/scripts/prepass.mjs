@@ -21,9 +21,10 @@
 // Folders that aren't git repositories are walked directly and hashed the way git does.
 //
 // Usage: node prepass.mjs <repo-folder> [--exclude <pattern>]... [--since <commit>]
-//                         [--out manifest.json] [--no-symbols]
+//                         [--only <path or pattern>]... [--out manifest.json] [--no-symbols]
+// --only lists just the chosen files, for an on-demand scan (startCodeScan scanType "on-demand").
 // Without --out the manifest goes to stdout; with --out, stdout gets a short summary.
-import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, openSync, readSync, closeSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, openSync, readSync, closeSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve, extname, basename } from "node:path";
 import { createHash } from "node:crypto";
@@ -244,7 +245,8 @@ function javaSymbols(text) {
       const full = outer + name;
       const reqMap = pending.find((a) => a.name === "RequestMapping");
       const jax = pending.find((a) => a.name === "Path");
-      const kindMap = { class: "class", interface: "interface", enum: "enum", record: "class", "@interface": "annotation" };
+      // Symbol kinds stay within the server's vocabulary (KbSymbol.kind): enums are classes, annotation types interfaces.
+      const kindMap = { class: "class", interface: "interface", enum: "class", record: "class", "@interface": "interface" };
       const isEntity = pending.some((a) => ["Entity", "Table", "Document", "MappedSuperclass"].includes(a.name));
       symbols.push({ name: full, kind: isEntity ? "entity" : kindMap[tm[2]] || "class", lineStart: i + 1,
         lineEnd: endLine(lines, deltas, i), signature: decl.replace(/\s*\{.*$/, "").trim(),
@@ -458,14 +460,14 @@ export function extract(lang, text) {
 
 // --- manifest ------------------------------------------------------------------------------------
 
-export function prepass(repoDir, { excludes = [], since = null, symbols = true } = {}) {
+export function prepass(repoDir, { excludes = [], since = null, symbols = true, only = [] } = {}) {
   const root = resolve(repoDir);
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`${root} is not a folder`);
   const isGit = (git(root, ["rev-parse", "--is-inside-work-tree"]) || "").trim() === "true";
   const top = isGit ? (git(root, ["rev-parse", "--show-toplevel"]) || "").trim() : root;
   const repo = { path: root, isGit, remoteUrl: "", branch: null, headCommit: null, defaultBranch: null };
   const warnings = [];
-  if (isGit && resolve(top) !== root) warnings.push(`${root} is inside the repository at ${top}; only this folder is listed`);
+  if (isGit && realpathSync(top) !== realpathSync(root)) warnings.push(`${root} is inside the repository at ${top}; only this folder is listed`);
 
   const excludedFolders = new Map(); // folder -> {path, reason, fileCount}
   const excludedFiles = [];
@@ -521,9 +523,13 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true }
     else if (pat.trim().startsWith("!")) warnings.push(`Exclusion "${pat}": negation is not supported; ignored`);
   }
 
+  // --only: an on-demand scan of chosen files (exact paths or gitignore-style patterns).
+  const onlyRes = only.map((p) => patternToRegex(p)).filter(Boolean);
+  const onlySet = new Set(only);
   const files = [];
   const toHash = [];
   for (const rel of candidates.sort()) {
+    if (only.length && !onlySet.has(rel) && !onlyRes.some((re) => re.test(rel))) continue;
     const segs = rel.split("/");
     // Layer 2: deny-list folders.
     const di = segs.slice(0, -1).findIndex((s) => DENY_DIRS.has(s));
@@ -608,7 +614,7 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true }
   const byLang = {};
   for (const f of files) byLang[f.language] = (byLang[f.language] || 0) + 1;
   return {
-    prepassVersion: PREPASS_VERSION, generatedAt: new Date().toISOString(), repo,
+    prepassVersion: PREPASS_VERSION, partial: only.length > 0, generatedAt: new Date().toISOString(), repo,
     stats: { files: files.length, lines: files.reduce((a, f) => a + f.lineCount, 0),
              uncommitted: files.filter((f) => f.uncommitted).length, byLanguage: byLang,
              excludedFolders: excludedFolders.size, excludedFiles: excludedFiles.length, gitignoredFiles, uncertain: uncertain.length, ...totals },
@@ -623,18 +629,19 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true }
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isMain) {
   const argv = process.argv.slice(2);
-  const opts = { excludes: [], since: null, symbols: true };
+  const opts = { excludes: [], since: null, symbols: true, only: [] };
   let repoDir = null, out = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--exclude") opts.excludes.push(argv[++i]);
+    else if (a === "--only") (opts.only ||= []).push(argv[++i]);
     else if (a === "--since") opts.since = argv[++i];
     else if (a === "--out") out = argv[++i];
     else if (a === "--no-symbols") opts.symbols = false;
     else if (!repoDir) repoDir = a;
   }
   if (!repoDir) {
-    process.stderr.write("usage: prepass.mjs <repo-folder> [--exclude pattern]... [--since commit] [--out file] [--no-symbols]\n");
+    process.stderr.write("usage: prepass.mjs <repo-folder> [--exclude pattern]... [--since commit] [--only path]... [--out file] [--no-symbols]\n");
     process.exit(2);
   }
   try {
