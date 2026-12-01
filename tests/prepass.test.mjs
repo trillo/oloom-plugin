@@ -195,3 +195,37 @@ test("Python, JavaScript and Go detectors", () => {
   assert.deepEqual(go.triggers.map((t) => t.detail), ["GET /items"]);
   assert.deepEqual(go.symbols.map((x) => x.name), ["Routes", "Server.Start"]);
 });
+
+test("plan_batches: start inputs and ordered, capped batches", async () => {
+  const { startInputs, plan, rank } = await import("../skills/code-knowledge/scripts/plan_batches.mjs");
+  const f = (path, size, extra = {}) => ({ path, contentHash: "a".repeat(40), uncommitted: false, language: "java",
+    sizeBytes: size, lineCount: 10, symbols: [], ...extra });
+  const m = {
+    repo: { remoteUrl: "github.com/acme/shop", branch: "main", headCommit: "c".repeat(40), defaultBranch: "origin/main" },
+    files: [
+      f("src/service/orders/OrderService.java", 5000),
+      f("src/service/orders/OrderController.java", 5000, { triggers: [{ symbol: "x", type: "http", detail: "GET /x" }] }),
+      f("src/service/util/Strings.java", 2000),
+      f("src/service/model/Order.java", 1000, { symbols: [{ name: "Order", kind: "entity" }] }),
+      f("src/security/TokenFilter.java", 3000),
+      f("src/test/OrderServiceTest.java", 1000),
+      f("big/Huge.java", 90000),
+    ],
+    renames: [{ from: "a", to: "b", similarity: 100 }], excluded: { folders: [], files: [] }, uncertain: [],
+  };
+  const s = startInputs(m);
+  assert.equal(s.repoUrl, "github.com/acme/shop");
+  assert.ok(!("symbols" in s.manifest[0]) && s.manifest.length === 7);
+  assert.deepEqual(s.renames, [{ from: "a", to: "b" }]);
+  assert.equal(rank(m.files[0], []), 2, "package words don't make everything a service");
+  assert.equal(rank(m.files[2], []), 5);
+  const start = { scanId: 9, toScan: m.files.map((x) => x.path).filter((p) => p !== "src/service/util/Strings.java") };
+  const { batches } = plan(m, start, { important: ["src/security"], maxFiles: 2, maxChars: 60000 });
+  const order = batches.flat().map((x) => x.path);
+  assert.equal(order[0], "src/security/TokenFilter.java", "important areas first");
+  assert.equal(order[1], "src/service/orders/OrderController.java", "then entry points");
+  assert.equal(order[order.length - 1], "src/test/OrderServiceTest.java", "tests last");
+  assert.ok(!order.includes("src/service/util/Strings.java"), "only files to scan");
+  assert.ok(batches.every((b) => b.length <= 2));
+  assert.ok(batches.some((b) => b.length === 1 && b[0].path === "big/Huge.java"), "an oversized file gets its own batch");
+});

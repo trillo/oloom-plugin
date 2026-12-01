@@ -15,4 +15,5 @@ Scripts for this skill are local, in `scripts/` next to this file. Run them with
   machine state in `~/.oloom/`;
 - `prepass.mjs`: the mechanical pre-pass of a scan (no AI): the files to scan after the exclusion
   layers, content hashes, uncommitted flags, languages, regex symbols, framework-detected triggers and
-  configuration keys, the repository's URL, branch and HEAD, and renames since a commit.
+  configuration keys, the repository's URL, branch and HEAD, and renames since a commit;
+- `plan_batches.mjs`: the startCodeScan inputs from a manifest, and the ordered batches to read.
