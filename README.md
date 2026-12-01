@@ -131,3 +131,11 @@ v0.1.14: memory sync removed (Oloom no longer collects Claude Code memory; the p
 settings). Comprehension tools reuse the existing Trillo Observability functions; guidance
 runs on dynamic skills: system skills are the app's `skills/<name>.md` files (read-only, changed by a
 deploy) plus each user's own (`listSkills` / `getSkill` / `saveSkill` / `deleteSkill` in the Sidecar app).
+
+## Tests
+
+The local scripts have zero dependencies; their tests use Node's built-in runner and need `git` on PATH:
+
+```sh
+node --test tests/prepass.test.mjs
+```

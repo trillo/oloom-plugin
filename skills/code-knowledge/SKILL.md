@@ -10,6 +10,9 @@ The procedure for this skill lives in Oloom as the system skill `code-inventory`
 `dynamic-skills` skill does — this session's coding agent. If the call fails (not signed in, or the
 `oloom` MCP server isn't connected), say so and stop; don't improvise the procedure.
 
-Scripts for this skill are local, in `scripts/` next to this file: `bootstrap.mjs` (reads and checks
-`oloom_boot/oloom_bootstrap.md`, clones listed URLs, writes the machine state in `~/.oloom/`). Run it
-with `node`.
+Scripts for this skill are local, in `scripts/` next to this file. Run them with `node`:
+- `bootstrap.mjs`: reads and checks `oloom_boot/oloom_bootstrap.md`, clones listed URLs, writes the
+  machine state in `~/.oloom/`;
+- `prepass.mjs`: the mechanical pre-pass of a scan (no AI): the files to scan after the exclusion
+  layers, content hashes, uncommitted flags, languages, regex symbols, framework-detected triggers and
+  configuration keys, the repository's URL, branch and HEAD, and renames since a commit.
