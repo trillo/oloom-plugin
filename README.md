@@ -12,11 +12,12 @@ agent can:
 
 You don't change how you work. Skills are used only when you ask.
 
-The plugin registers one MCP server (**`oloom`**, on Trillo AOS) and ships six skills:
+The plugin registers one MCP server (**`oloom`**, on Trillo AOS) and ships seven skills:
 `oloom-overview` (start here: status card + router), `dynamic-skills` (find, use, create and
 edit dynamic skills), `comprehension` (analyze past work), `design-doc` (a design document of past work: the
 Sidecar record joined to the git history of the files it changed), `docs` (save, find, read and update
-documents in Sidecar, and import existing markdown), and `journal` (optional: keep
+documents in Sidecar, and import existing markdown), `code-knowledge` (build an application's code
+knowledge base, starting from an `oloom_boot/` bootstrap file), and `journal` (optional: keep
 workflow / issues / rules as local files).
 
 ## Install
@@ -57,7 +58,7 @@ CLI lets you put the app directly into the client id (a public identifier, not a
 ## Install in Codex
 
 The same repo is a Codex plugin (`.codex-plugin/plugin.json`, marketplace in
-`.agents/plugins/marketplace.json`) with the same six skills. The `oloom` MCP server is
+`.agents/plugins/marketplace.json`) with the same seven skills. The `oloom` MCP server is
 registered the same way as for Claude Code: by command, with your app in the OAuth client id.
 
 **1. Install the plugin:**
