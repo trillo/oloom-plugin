@@ -303,3 +303,21 @@ test("monorepo: a subfolder is its own codebase; subpath, relative paths and ren
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("Java: one-line records don't swallow later methods; argument lines aren't declarations", () => {
+  const src = [
+    "public class C {",
+    "  public void run(long id) {",
+    "    call(id,",
+    "        str(body.get(\"role\")), asList(x));",
+    "  }",
+    "  private record Gate(DataStore ds, ResponseEntity<Result> error) {}",
+    "  private static Gate appGate(long orgId) {",
+    "    return null;",
+    "  }",
+    "  private static String str(Object v) { return v == null ? null : v.toString(); }",
+    "}",
+  ].join("\n");
+  const names = extract("java", src).symbols.map((s) => s.name);
+  assert.deepEqual(names, ["C", "C.run", "C.Gate", "C.appGate", "C.str"]);
+});

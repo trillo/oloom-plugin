@@ -158,7 +158,9 @@ function countUnder(root, rel) {
 // --- symbols and detectors ----------------------------------------------------------------------
 
 const JAVA_TYPE = /^\s*(?:@\w+(?:\([^)]*\))?\s+)*((?:public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)\s+)*(class|interface|enum|record|@interface)\s+(\w+)/;
-const JAVA_METHOD = /^\s*((?:public|protected|private|static|final|abstract|synchronized|native|default|transient)\s+)*(?:<[^>]*>\s+)?([\w.$<>\[\],?]+(?:\s*<[^;{}()]*>)?(?:\[\])*)\s+(\w+)\s*\(/;
+// Return type: a name with optional generics and array brackets. Commas only inside <...>, so an argument
+// continuation line ("userId, str(x),") is never read as a declaration.
+const JAVA_METHOD = /^\s*((?:public|protected|private|static|final|abstract|synchronized|native|default|transient)\s+)*(?:<[^>]*>\s+)?([\w.$]+(?:\s*<[^;{}()]*>)?(?:\[\])*)\s+(\w+)\s*\(/;
 const JAVA_NOT_METHOD = new Set(["if", "for", "while", "switch", "catch", "return", "new", "else", "throw", "do", "try", "synchronized", "super", "this"]);
 
 function annotationArgs(text) {
@@ -254,9 +256,13 @@ function javaSymbols(text) {
         exported: /\bpublic\b/.test(tm[1] || "") || !stack.length, annotations: pending.map((a) => a.name) });
       const cp = pending.find((a) => a.name === "ConfigurationProperties");
       if (cp) configKeys.push({ key: annotationArgs(cp.text) + ".*", symbol: full, line: cp.line, source: "@ConfigurationProperties" });
-      stack.push({ name: full, depth: depth + (deltas[i].opens ? 0 : 1), prefix: reqMap ? annotationArgs(reqMap.text) : "",
-                   jaxPath: jax ? annotationArgs(jax.text) : "" });
-      if (deltas[i].opens) stack[stack.length - 1].depth = depth;
+      const lastSym = symbols[symbols.length - 1];
+      // A type that opens and closes on one line (record Gate(...) {}, class X {}) has no body to enter.
+      if (!(deltas[i].opens && lastSym.lineEnd === i + 1)) {
+        stack.push({ name: full, depth: depth + (deltas[i].opens ? 0 : 1), prefix: reqMap ? annotationArgs(reqMap.text) : "",
+                     jaxPath: jax ? annotationArgs(jax.text) : "" });
+        if (deltas[i].opens) stack[stack.length - 1].depth = depth;
+      }
       pending = [];
       continue;
     }
