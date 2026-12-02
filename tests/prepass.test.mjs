@@ -321,3 +321,19 @@ test("Java: one-line records don't swallow later methods; argument lines aren't 
   const names = extract("java", src).symbols.map((s) => s.name);
   assert.deepEqual(names, ["C", "C.run", "C.Gate", "C.appGate", "C.str"]);
 });
+
+test("Java: commented-out code makes no symbols", () => {
+  const src = [
+    "public interface Storage {",
+    "  int deleteFolder(String folderPath);",
+    "  /* Not needed.",
+    "  public static String getBucketPath(String folderPath, String folderType) {",
+    "    return folderPath;",
+    "  }",
+    "  */",
+    "  // public void oldMethod(int x) {",
+    "  String bucket();",
+    "}",
+  ].join("\n");
+  assert.deepEqual(extract("java", src).symbols.map((s) => s.name), ["Storage", "Storage.deleteFolder", "Storage.bucket"]);
+});

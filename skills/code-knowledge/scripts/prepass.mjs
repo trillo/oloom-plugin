@@ -189,6 +189,7 @@ function braceDeltas(lines) {
   let inBlock = false;
   return lines.map((line) => {
     let d = 0, opens = 0;
+    const startIn = inBlock; // the line begins inside a /* ... */ comment
     for (let i = 0; i < line.length; i++) {
       const c = line[i], n = line[i + 1];
       if (inBlock) { if (c === "*" && n === "/") { inBlock = false; i++; } continue; }
@@ -201,8 +202,13 @@ function braceDeltas(lines) {
       }
       if (c === "{") { d++; opens++; } else if (c === "}") d--;
     }
-    return { d, opens };
+    return { d, opens, startIn };
   });
+}
+
+// A line that starts inside a block comment, or is a comment line, holds no declarations.
+function isCommentLine(delta, trimmed) {
+  return delta.startIn || trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*");
 }
 
 function endLine(lines, deltas, start) {
@@ -226,6 +232,7 @@ function javaSymbols(text) {
     const line = lines[i];
     const t = line.trim();
     while (stack.length && depth < stack[stack.length - 1].depth) stack.pop();
+    if (isCommentLine(deltas[i], t)) { depth += deltas[i].d; continue; } // commented-out code is not code
     if (t.startsWith("@")) {
       // Collect a (possibly multi-line) annotation.
       let ann = t, j = i;
@@ -404,6 +411,7 @@ function jsSymbols(text) {
   for (let i = 0; i < lines.length; i++) {
     const t = lines[i].trim();
     if (cls && i + 1 > clsEnd) cls = null;
+    if (isCommentLine(deltas[i], t)) continue;
     let m;
     if ((m = t.match(/^(export\s+)?(default\s+)?(abstract\s+)?class\s+(\w+)/))) {
       cls = m[4]; clsEnd = endLine(lines, deltas, i);
@@ -434,6 +442,7 @@ function goSymbols(text) {
   const symbols = [], triggers = [], configKeys = [];
   for (let i = 0; i < lines.length; i++) {
     const t = lines[i].trim();
+    if (isCommentLine(deltas[i], t)) continue;
     let m;
     if ((m = t.match(/^func\s+(?:\(\s*\w+\s+\*?(\w+)(?:\[[^\]]*\])?\s*\)\s*)?(\w+)\s*\(/))) {
       const name = m[1] ? m[1] + "." + m[2] : m[2];
