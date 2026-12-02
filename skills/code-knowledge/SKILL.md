@@ -23,6 +23,9 @@ or the user named it), **check it before searching files**:
 
 ## Building and updating it
 
+This session's id is `${CLAUDE_SESSION_ID}`. Pass it as `sessionId` wherever the procedure asks for it
+(`saveDocument`, `startCodeScan`): it links the documents and scan runs to this session's work record.
+
 The procedure for this skill lives in Oloom as the system skill `code-inventory`. Fetch it with
 `getSkill({ name: "code-inventory", agentId })` and follow it exactly. Resolve `agentId` the way the
 `dynamic-skills` skill does — this session's coding agent. If the call fails (not signed in, or the

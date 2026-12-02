@@ -10,5 +10,8 @@ The procedure for this skill lives in Oloom as the system skill `docs`. Fetch it
 `dynamic-skills` skill does — this session's coding agent. If the call fails (not signed in, or the
 `oloom` MCP server isn't connected), say so and stop; don't improvise the procedure.
 
+This session's id is `${CLAUDE_SESSION_ID}`: where the procedure says to pass `sessionId` (for
+example to `saveDocument`), pass this value.
+
 Scripts for this skill are local, in `scripts/` next to this file: `collect_doc_images.mjs` (finds the
 relative images a markdown file embeds and describes them for upload). Run it with `node`.
