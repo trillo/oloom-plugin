@@ -252,3 +252,54 @@ test("--only lists just the chosen files and marks the manifest partial (on-dema
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("monorepo: a subfolder is its own codebase; subpath, relative paths and renames", async () => {
+  const { check } = await import("../skills/code-knowledge/scripts/bootstrap.mjs");
+  const { startInputs } = await import("../skills/code-knowledge/scripts/plan_batches.mjs");
+  const root = mkdtempSync(join(tmpdir(), "mono-"));
+  try {
+    sh(root, "init", "-q", "-b", "main");
+    sh(root, "config", "core.excludesFile", "/dev/null");
+    sh(root, "config", "user.email", "t@example.com");
+    sh(root, "config", "user.name", "t");
+    sh(root, "remote", "add", "origin", "git@github.com:acme/platform.git");
+    write(root, "services/billing/src/Bill.java", "public class Bill {}\n");
+    write(root, "services/ledger/src/Ledger.java", "public class Ledger {}\n");
+    write(root, "README.md", "# platform\n");
+    sh(root, "add", "-A");
+    sh(root, "commit", "-q", "-m", "init");
+    const first = sh(root, "rev-parse", "HEAD");
+
+    const m = prepass(join(root, "services/billing"));
+    assert.equal(m.repo.remoteUrl, "github.com/acme/platform");
+    assert.equal(m.repo.subpath, "services/billing");
+    assert.deepEqual(m.files.map((f) => f.path), ["src/Bill.java"], "paths relative to the folder; nothing outside it");
+    assert.deepEqual(m.warnings, []);
+    assert.equal(startInputs(m).subpath, "services/billing");
+    assert.equal(prepass(root).repo.subpath, "");
+
+    sh(root, "mv", "services/billing/src/Bill.java", "services/billing/src/Billing.java");
+    sh(root, "mv", "services/ledger/src/Ledger.java", "services/ledger/src/Book.java");
+    sh(root, "commit", "-q", "-am", "renames");
+    const r = prepass(join(root, "services/billing"), { since: first });
+    assert.deepEqual(r.renames.map((x) => [x.from, x.to]), [["src/Bill.java", "src/Billing.java"]],
+      "only this folder's renames, relative to it");
+
+    // The boot file: two applications from one monorepo, and a URL line refused.
+    const boot = join(root, "work", "oloom_boot");
+    mkdirSync(boot, { recursive: true });
+    writeFileSync(join(boot, "oloom_bootstrap.md"), `## Organization\nOrganization: Acme\n\n## Application\nName: Billing\n\n` +
+      `## Repositories\n- ${root}/services: billing, ledger\n- ${root}/services/billing\n- https://u:secret@github.com/acme/other.git\n`);
+    const c = check(join(boot, "oloom_bootstrap.md"));
+    const cbs = c.codebases.map((x) => [x.name, x.repoUrl, x.subpath]);
+    assert.deepEqual(cbs.slice(0, 2), [["billing", "github.com/acme/platform", "services/billing"],
+                                       ["ledger", "github.com/acme/platform", "services/ledger"]]);
+    const text = c.problems.join(" | ");
+    assert.match(text, /github\.com\/acme\/platform folder services\/billing is listed twice/);
+    assert.match(text, /list a local folder, not a URL/);
+    assert.ok(!text.includes("secret"), "credentials never printed");
+    assert.ok(!c.codebases.some((x) => "sourceKind" in x));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

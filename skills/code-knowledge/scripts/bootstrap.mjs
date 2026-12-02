@@ -4,26 +4,25 @@
 //
 // Commands (all print JSON on stdout):
 //   check  [--boot oloom_boot/oloom_bootstrap.md]
-//       Parses the file and checks it on this machine: paths exist, git remotes, URLs reachable
-//       with the user's own git credentials, starting-information files and their types, duplicate
-//       names, whether the folder Claude Code runs in is a git repository that should ignore
-//       oloom_boot/ and code_for_oloom_kb/. All problems are returned together. Nothing is changed.
-//   clone  [--boot ...]
-//       Clones the listed URLs that aren't on disk yet (default code_for_oloom_kb/<repo>, or the
-//       folder given after "|"), with the user's git credentials. Never touches an existing folder.
+//       Parses the file and checks it on this machine: every repository line is a local folder that
+//       exists; its git remote and, for a folder inside a repository (a monorepo application), its
+//       subpath; starting-information files and their types; duplicate names and identities; whether
+//       the folder Claude Code runs in is a git repository that should ignore oloom_boot/. All
+//       problems are returned together. Nothing is changed.
 //   state  --org <organization> --app <application>   (JSON on stdin)
 //       Merges { applicationId?, codebases: { <name>: { path, codebaseId? } } } into
 //       ~/.oloom/<organization>/<application>.json, the machine state only this machine needs.
 //
-// URLs are printed without credentials. Repository identity is the remote URL normalized to
-// host/owner/repo (the same rule the server applies).
+// Codebases are local folders only: to keep the knowledge base's copy apart from a working copy,
+// clone the repository a second time and list that folder. Identity is the folder's git remote,
+// normalized to host/owner/repo (the same rule the server applies), plus its subpath inside the
+// repository. URLs are printed without credentials.
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, dirname, resolve, basename, extname } from "node:path";
 import { homedir } from "node:os";
 
 const SUPPORTED = new Set([".md", ".markdown", ".txt"]);
-const CLONE_DIR = "code_for_oloom_kb";
 const PACK_RE = /^[a-z][a-z0-9-]{0,40}$/;
 
 function arg(name, dflt) {
@@ -76,11 +75,6 @@ function isUrl(s) {
 // A URL safe to print: credentials removed.
 function display(url) {
   return String(url).replace(/^([a-z+]+:\/\/)[^@/]+@/i, "$1");
-}
-
-function repoName(url) {
-  const n = normalizeRepoUrl(url);
-  return n ? n.split("/").pop() : "";
 }
 
 // --- parsing -------------------------------------------------------------------------------------
@@ -141,6 +135,13 @@ function inspectDir(path) {
   };
 }
 
+// The folder's path inside its repository ('' for the repository root), '/'-separated.
+export function subpathOf(toplevel, folder) {
+  const top = realpathSync(toplevel), f = realpathSync(folder);
+  if (f === top) return "";
+  return f.startsWith(top + "/") ? f.slice(top.length + 1).split("\\").join("/") : "";
+}
+
 export function check(bootPath) {
   const boot = resolve(bootPath);
   const bootDir = dirname(boot);
@@ -157,23 +158,8 @@ export function check(bootPath) {
   const codebases = [];
   for (const line of b.repositories) {
     if (isUrl(line.split("|")[0].trim())) {
-      const [u, dest] = line.split("|").map((s) => s.trim());
-      const name = repoName(u);
-      const path = dest ? expand(dest, base) : join(base, CLONE_DIR, name || "repo");
-      const cb = { name, sourceKind: "url", url: display(u), repoUrl: normalizeRepoUrl(u), path, line: display(line) };
-      if (!cb.repoUrl) { problems.push(`${display(u)} is not a git repository URL`); codebases.push(cb); continue; }
-      if (existsSync(path)) {
-        const info = inspectDir(path);
-        Object.assign(cb, { cloned: info.isGit, branch: info.branch || null, headCommit: info.headCommit || null });
-        if (!info.isGit || info.repoUrl !== cb.repoUrl) {
-          problems.push(`${path} already exists and is not a clone of ${cb.url}`);
-        }
-      } else {
-        cb.cloned = false;
-        const ok = git(null, ["ls-remote", "--exit-code", "-q", u, "HEAD"], { timeout: 30000 }) !== null;
-        if (!ok) problems.push(`${cb.url} can't be reached with your git credentials`);
-      }
-      codebases.push(cb);
+      problems.push(`${display(line)}: list a local folder, not a URL. Clone the repository (a second clone `
+        + `if you want the knowledge base's copy apart from your working copy) and put that folder here`);
       continue;
     }
     const pm = line.match(/^(.+?):\s+(.+)$/);
@@ -181,7 +167,7 @@ export function check(bootPath) {
       ? pm[2].split(",").map((n) => n.trim()).filter(Boolean).map((n) => join(expand(pm[1], base), n))
       : [expand(line, base)];
     for (const path of entries) {
-      const cb = { name: basename(path), sourceKind: "dir", path, line };
+      const cb = { name: basename(path), path, line };
       if (!existsSync(path) || !statSync(path).isDirectory()) {
         problems.push(`${path} does not exist or is not a folder`);
         codebases.push(cb);
@@ -189,13 +175,11 @@ export function check(bootPath) {
       }
       const info = inspectDir(path);
       Object.assign(cb, { isGit: info.isGit, url: info.url || null, repoUrl: info.repoUrl || "",
+                          subpath: info.isGit ? subpathOf(info.toplevel, path) : "",
                           branch: info.branch || null, headCommit: info.headCommit || null });
       if (!info.isGit) warnings.push(`${cb.name}: not a git repository; files are hashed directly and it is identified by name`);
       else if (!info.remote) warnings.push(`${cb.name}: git repository without a remote; identified by name`);
       else if (!cb.repoUrl) problems.push(`${cb.name}: remote ${info.url} is not a git repository URL`);
-      if (info.isGit && realpathSync(info.toplevel) !== realpathSync(path)) {
-        warnings.push(`${cb.name}: ${path} is inside the repository at ${info.toplevel}`);
-      }
       codebases.push(cb);
     }
   }
@@ -204,9 +188,10 @@ export function check(bootPath) {
     const k = (cb.name || "").toLowerCase();
     if (k && seen.has(k)) problems.push(`Two repositories are named ${cb.name}; rename one folder or list it differently`);
     seen.set(k, true);
-    if (cb.repoUrl && codebases.some((o) => o !== cb && o.repoUrl === cb.repoUrl) && !cb._dup) {
-      codebases.filter((o) => o.repoUrl === cb.repoUrl).forEach((o) => { o._dup = true; });
-      problems.push(`${cb.repoUrl} is listed twice`);
+    const same = (o) => o.repoUrl === cb.repoUrl && (o.subpath || "") === (cb.subpath || "");
+    if (cb.repoUrl && codebases.some((o) => o !== cb && same(o)) && !cb._dup) {
+      codebases.filter(same).forEach((o) => { o._dup = true; });
+      problems.push(`${cb.repoUrl}${cb.subpath ? " folder " + cb.subpath : ""} is listed twice`);
     }
   }
   codebases.forEach((cb) => delete cb._dup);
@@ -241,15 +226,10 @@ export function check(bootPath) {
     if (s.exists && !s.supported) warnings.push(`${s.name}: not read yet (only md and txt in this version)`);
   }
 
-  // Is the folder Claude Code runs in a git repository? Then oloom_boot/ and clones should be ignored.
+  // Is the folder Claude Code runs in a git repository? Then oloom_boot/ should be ignored.
   const cwdGit = git(base, ["rev-parse", "--is-inside-work-tree"]) === "true";
   const gitignoreNeeded = [];
-  if (cwdGit) {
-    for (const f of ["oloom_boot", CLONE_DIR]) {
-      if (f === CLONE_DIR && !codebases.some((c) => c.sourceKind === "url" && c.path.startsWith(join(base, CLONE_DIR)))) continue;
-      if (git(base, ["check-ignore", "-q", f]) === null) gitignoreNeeded.push(f + "/");
-    }
-  }
+  if (cwdGit && git(base, ["check-ignore", "-q", "oloom_boot"]) === null) gitignoreNeeded.push("oloom_boot/");
 
   return {
     bootFile: boot, baseDir: base,
@@ -259,24 +239,6 @@ export function check(bootPath) {
     workingDirIsGitRepo: cwdGit, gitignoreNeeded,
     problems, warnings,
   };
-}
-
-// --- clone ---------------------------------------------------------------------------------------
-
-function clone(bootPath) {
-  const res = check(bootPath);
-  const out = [];
-  for (const cb of res.codebases.filter((c) => c.sourceKind === "url" && c.cloned === false && c.repoUrl)) {
-    const line = readFileSync(resolve(bootPath), "utf-8").split(/\r?\n/)
-      .find((l) => l.includes("|") ? normalizeRepoUrl(l.replace(/^\s*[-*]\s*/, "").split("|")[0]) === cb.repoUrl
-                                   : normalizeRepoUrl(l.replace(/^\s*[-*]\s*/, "").trim()) === cb.repoUrl);
-    const url = line ? line.replace(/^\s*[-*]\s*/, "").split("|")[0].trim() : null;
-    if (!url) { out.push({ name: cb.name, ok: false, error: "URL line not found" }); continue; }
-    mkdirSync(dirname(cb.path), { recursive: true });
-    const ok = git(null, ["clone", "--quiet", url, cb.path], { timeout: 600000 }) !== null;
-    out.push({ name: cb.name, path: cb.path, url: display(url), ok, error: ok ? null : "git clone failed" });
-  }
-  return { cloned: out };
 }
 
 // --- machine state -------------------------------------------------------------------------------
@@ -310,10 +272,9 @@ if (isMain) {
   try {
     let out;
     if (cmd === "check") out = check(bootPath);
-    else if (cmd === "clone") out = clone(bootPath);
     else if (cmd === "state") out = state(arg("--org"), arg("--app"));
     else {
-      process.stderr.write("usage: bootstrap.mjs check|clone [--boot path] | state --org O --app A < json\n");
+      process.stderr.write("usage: bootstrap.mjs check [--boot path] | state --org O --app A < json\n");
       process.exit(2);
     }
     process.stdout.write(JSON.stringify(out, null, 2) + "\n");

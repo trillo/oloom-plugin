@@ -38,7 +38,7 @@ function args(argv) {
 
 export function startInputs(m) {
   return {
-    repoUrl: m.repo.remoteUrl || "", branch: m.repo.branch, headCommit: m.repo.headCommit,
+    repoUrl: m.repo.remoteUrl || "", subpath: m.repo.subpath || "", branch: m.repo.branch, headCommit: m.repo.headCommit,
     defaultBranch: m.repo.defaultBranch,
     manifest: m.files.map((f) => ({ path: f.path, contentHash: f.contentHash, uncommitted: f.uncommitted,
       sizeBytes: f.sizeBytes, language: f.language, lineCount: f.lineCount })),

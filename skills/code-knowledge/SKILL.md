@@ -29,8 +29,8 @@ The procedure for this skill lives in Oloom as the system skill `code-inventory`
 `oloom` MCP server isn't connected), say so and stop; don't improvise the procedure.
 
 Scripts for this skill are local, in `scripts/` next to this file. Run them with `node`:
-- `bootstrap.mjs`: reads and checks `oloom_boot/oloom_bootstrap.md`, clones listed URLs, writes the
-  machine state in `~/.oloom/`;
+- `bootstrap.mjs`: reads and checks `oloom_boot/oloom_bootstrap.md` (codebases are local folders,
+  including an application's folder inside a monorepo), writes the machine state in `~/.oloom/`;
 - `prepass.mjs`: the mechanical pre-pass of a scan (no AI): the files to scan after the exclusion
   layers, content hashes, uncommitted flags, languages, regex symbols, framework-detected triggers and
   configuration keys, the repository's URL, branch and HEAD, and renames since a commit;

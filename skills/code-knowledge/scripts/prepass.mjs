@@ -14,7 +14,8 @@
 //     JAX-RS, Flask/FastAPI, Express, Go net/http), with detectedBy = detector:<name>;
 //   - configuration keys read by the code (Spring @Value / @ConfigurationProperties, environment
 //     variables);
-//   - the repository's normalized remote URL, branch, HEAD commit and default branch (origin/HEAD);
+//   - the repository's normalized remote URL, the folder's subpath inside it (monorepos), branch, HEAD
+//     commit and default branch (origin/HEAD);
 //   - with --since <commit>: renames between that commit and HEAD;
 //   - excluded folders (one entry each, with a file count) and excluded or uncertain files, each
 //     with a reason. Files that may be generated are reported as uncertain, not scanned.
@@ -465,9 +466,13 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`${root} is not a folder`);
   const isGit = (git(root, ["rev-parse", "--is-inside-work-tree"]) || "").trim() === "true";
   const top = isGit ? (git(root, ["rev-parse", "--show-toplevel"]) || "").trim() : root;
-  const repo = { path: root, isGit, remoteUrl: "", branch: null, headCommit: null, defaultBranch: null };
+  // A folder inside a repository (a monorepo application) is a codebase of its own: only this folder
+  // is listed, file paths stay relative to it, and subpath (its place in the repository) is part of
+  // the codebase identity.
+  const subpath = isGit && realpathSync(top) !== realpathSync(root)
+    ? realpathSync(root).slice(realpathSync(top).length + 1).split("\\").join("/") : "";
+  const repo = { path: root, isGit, remoteUrl: "", subpath, branch: null, headCommit: null, defaultBranch: null };
   const warnings = [];
-  if (isGit && realpathSync(top) !== realpathSync(root)) warnings.push(`${root} is inside the repository at ${top}; only this folder is listed`);
 
   const excludedFolders = new Map(); // folder -> {path, reason, fileCount}
   const excludedFiles = [];
@@ -604,7 +609,15 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
     else {
       const parts = out.split("\0").filter(Boolean);
       for (let i = 0; i < parts.length; i++) {
-        if (/^R\d*$/.test(parts[i])) { renames.push({ from: parts[i + 1], to: parts[i + 2], similarity: Number(parts[i].slice(1)) || null }); i += 2; }
+        if (/^R\d*$/.test(parts[i])) {
+          // git reports paths from the repository root; the manifest's are relative to this folder.
+          const pre = subpath ? subpath + "/" : "";
+          const [from, to] = [parts[i + 1], parts[i + 2]];
+          if (from.startsWith(pre) && to.startsWith(pre)) {
+            renames.push({ from: from.slice(pre.length), to: to.slice(pre.length), similarity: Number(parts[i].slice(1)) || null });
+          }
+          i += 2;
+        }
         else if (/^C\d*$/.test(parts[i])) i += 2;
         else i += 1;
       }
