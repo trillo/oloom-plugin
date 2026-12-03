@@ -167,6 +167,11 @@ export function check(bootPath) {
     ...b.foundByAgent.map((l) => ({ l, role: "found" })),
   ];
   const codebases = [];
+  const absolute = (l) => /^(~([\/]|$)|\/|[a-z]:[\\/]|\\\\)/i.test(l.trim());
+  for (const l of [...b.startingPoints, ...b.foundByAgent, ...b.startingInformation]) {
+    if (absolute(l)) warnings.push(`${l.trim()}: write folders relative to the work directory (${base}); `
+      + `Oloom refuses absolute and home paths when the boot file is saved`);
+  }
   for (const { l: full, role } of lines) {
     let line = full, main = null, reason = null;
     const rm = line.match(/^(.+?)\s+(?:—|–|--)\s+(.+)$/);

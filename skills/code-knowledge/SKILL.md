@@ -1,6 +1,6 @@
 ---
 name: code-knowledge
-description: Build, update and use an application's code knowledge base in Oloom — how the application runs (deployables, request pipelines, connections), its data model, and an evolving inventory of its source code (files, methods, entry points, data lineage, conventions), owned by the user's organization. Use when the user asks to set up, bootstrap, build, scan, clean up or update the knowledge base for an application or its repositories, or says "bootstrap is ready" or "boot reviewed"; and, when the repository you are working in has a knowledge base, before searching files to find where something is done.
+description: Build, update and use an application's code knowledge base in Oloom — how the application runs (deployables, request pipelines, connections), its data model, and an evolving inventory of its source code (files, methods, entry points, data lineage, conventions), owned by the user's organization. Use when the user asks to set up, bootstrap, build, scan, clean up or update the knowledge base for an application or its repositories, or says "Boot file for application <name> is ready", "bootstrap is ready" or "boot reviewed"; and, when the repository you are working in has a knowledge base, before searching files to find where something is done.
 ---
 
 # Code knowledge
@@ -40,7 +40,7 @@ connected), say so and stop; don't improvise the procedure.
 
 | The user says | Skill |
 |---|---|
-| "set up the knowledge base for <application>", "bootstrap is ready", "boot reviewed" | `code-boot` |
+| "set up the knowledge base for <application>", "Boot file for application <name> is ready", "bootstrap is ready", "boot reviewed" | `code-boot` |
 | "run the census", "map the structure", after boot | `code-structure` (Census, then Structure with a short interview) |
 | "build the data model", after Structure | `code-data-model` |
 | "scan <application>" / "scan <codebase>", "continue the scan", "rescan these files", after Data model | `code-inventory` |

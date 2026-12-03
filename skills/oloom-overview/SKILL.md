@@ -39,7 +39,7 @@ Ask once, early:
   For a design document, write-up or history of something already built, use the **`design-doc`**
   skill (the Oloom record joined to git).
 - **Build or update an application's code knowledge base** ("set up the knowledge base for…",
-  "bootstrap is ready") → use the **`code-knowledge`** skill.
+  "Boot file for application <name> is ready", "bootstrap is ready") → use the **`code-knowledge`** skill.
 - **Save, share, find or open a document** (designs, PRDs, specs, reports, notes) → use the
   **`docs`** skill.
 - **Starting new work** → step back and let them work. Don't offer skills.
