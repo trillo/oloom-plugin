@@ -1,0 +1,109 @@
+{
+ "name": "express",
+ "description": "Express, Koa, Fastify and NestJS (Node.js).",
+ "languages": [
+  "javascript",
+  "typescript"
+ ],
+ "detect": [
+  "require\\(['\\\"](express|koa|fastify)['\\\"]\\)|from ['\\\"](express|koa|fastify|@nestjs/\\w+)['\\\"]"
+ ],
+ "frameworks": {
+  "express": "['\\\"]express['\\\"]",
+  "koa": "['\\\"]koa['\\\"]",
+  "fastify": "['\\\"]fastify['\\\"]",
+  "nestjs": "@nestjs/"
+ },
+ "main": [
+  {
+   "pattern": "\\.listen\\s*\\(",
+   "what": "server listen"
+  },
+  {
+   "pattern": "NestFactory\\.create\\s*\\(",
+   "what": "nest bootstrap"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "\\bapp\\.use\\s*\\(|\\brouter\\.use\\s*\\(",
+   "what": "middleware use"
+  },
+  {
+   "pattern": "\\(\\s*req\\s*,\\s*res\\s*,\\s*next\\s*\\)",
+   "what": "middleware function"
+  },
+  {
+   "pattern": "implements\\s+(NestMiddleware|CanActivate|NestInterceptor|PipeTransform|ExceptionFilter)\\b",
+   "what": "nest middleware"
+  },
+  {
+   "pattern": "fastify\\.(addHook|register)\\s*\\(",
+   "what": "fastify hook"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "\\bapp\\.use\\s*\\(\\s*['\\\"/]",
+   "what": "mounted at path"
+  },
+  {
+   "pattern": "\\.forRoutes\\s*\\(|\\.exclude\\s*\\(",
+   "what": "nest routes"
+  },
+  {
+   "pattern": "@UseGuards|@UseInterceptors|@UsePipes|APP_GUARD|APP_INTERCEPTOR",
+   "what": "nest binding"
+  },
+  {
+   "pattern": "helmet\\(|cors\\(|rateLimit\\(",
+   "what": "common middleware"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "\\b(app|router)\\.(get|post|put|delete|patch|all)\\s*\\(\\s*['\\\"`]",
+   "what": "route"
+  },
+  {
+   "pattern": "@(Get|Post|Put|Delete|Patch|All)\\s*\\(",
+   "what": "nest route"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "@Cron\\s*\\(|cron\\.schedule\\s*\\(|node-cron",
+   "what": "scheduled job",
+   "type": "schedule"
+  },
+  {
+   "pattern": "\\.subscribe\\s*\\(|\\.consume\\s*\\(|@MessagePattern|@EventPattern",
+   "what": "message consumer",
+   "type": "message"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "@Module\\s*\\(",
+   "what": "nest module"
+  }
+ ],
+ "schema": [
+  {
+   "pattern": "mongoose\\.Schema|new Schema\\s*\\(|@Entity\\s*\\(|sequelize\\.define|\\.define\\s*\\(\\s*['\\\"]\\w+['\\\"]|prisma\\.\\w+",
+   "what": "model definition"
+  }
+ ],
+ "config": {
+  "files": [
+   "\\.env\\.example$",
+   "config/.*\\.(js|ts|json|ya?ml)$"
+  ],
+  "keys": [
+   "PORT",
+   "CORS",
+   "JWT",
+   "SESSION"
+  ]
+ }
+}

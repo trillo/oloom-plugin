@@ -76,10 +76,14 @@ test("normalizes repository URLs like the server", () => {
 });
 
 test("parses the bootstrap sections", () => {
-  const b = parseBootstrap("## Organization\n> help\nOrganization: Acme\n\n## Application\nName: Shop\nDescription (one or two lines): Sells\n\n## Repositories\n- ~/w: a, b\n-\n\n## Domain packs (optional)\n- payments, network\n");
+  const b = parseBootstrap("## Organization\n> help\nOrganization: Acme\n\n## Application\nName: Shop\nDescription (one or two lines): Sells\n\n" +
+    "## Starting points\n> help\n- ~/w/api (main: com.acme.Api)\n-\n\n## How they connect (rough)\nThe gateway forwards HTTP to api.\n\n" +
+    "## Found by the agent\n- ~/w: core, util — libraries used by api (pom.xml)\n\n## Domain packs (optional)\n- payments, network\n");
   assert.equal(b.organization, "Acme");
   assert.deepEqual(b.application, { name: "Shop", description: "Sells" });
-  assert.deepEqual(b.repositories, ["~/w: a, b"]);
+  assert.deepEqual(b.startingPoints, ["~/w/api (main: com.acme.Api)"]);
+  assert.equal(b.howTheyConnect, "The gateway forwards HTTP to api.");
+  assert.deepEqual(b.foundByAgent, ["~/w: core, util — libraries used by api (pom.xml)"]);
   assert.deepEqual(b.domainPacks, ["payments", "network"]);
 });
 
@@ -289,11 +293,15 @@ test("monorepo: a subfolder is its own codebase; subpath, relative paths and ren
     const boot = join(root, "work", "oloom_boot");
     mkdirSync(boot, { recursive: true });
     writeFileSync(join(boot, "oloom_bootstrap.md"), `## Organization\nOrganization: Acme\n\n## Application\nName: Billing\n\n` +
-      `## Repositories\n- ${root}/services: billing, ledger\n- ${root}/services/billing\n- https://u:secret@github.com/acme/other.git\n`);
+      `## Starting points\n- ${root}/services/billing (main: acme.Billing)\n\n` +
+      `## Found by the agent\n- ${root}/services: billing, ledger — ledger: library used by billing\n- https://u:secret@github.com/acme/other.git\n`);
     const c = check(join(boot, "oloom_bootstrap.md"));
-    const cbs = c.codebases.map((x) => [x.name, x.repoUrl, x.subpath]);
-    assert.deepEqual(cbs.slice(0, 2), [["billing", "github.com/acme/platform", "services/billing"],
-                                       ["ledger", "github.com/acme/platform", "services/ledger"]]);
+    const cbs = c.codebases.map((x) => [x.name, x.repoUrl, x.subpath, x.role]);
+    assert.deepEqual(cbs.slice(0, 3), [["billing", "github.com/acme/platform", "services/billing", "starting-point"],
+                                       ["billing", "github.com/acme/platform", "services/billing", "found"],
+                                       ["ledger", "github.com/acme/platform", "services/ledger", "found"]]);
+    assert.equal(c.codebases[0].main, "acme.Billing");
+    assert.equal(c.codebases[2].reason, "ledger: library used by billing");
     const text = c.problems.join(" | ");
     assert.match(text, /github\.com\/acme\/platform folder services\/billing is listed twice/);
     assert.match(text, /list a local folder, not a URL/);

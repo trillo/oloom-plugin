@@ -1,0 +1,74 @@
+{
+ "name": "rails",
+ "description": "Ruby on Rails and Rack.",
+ "languages": [
+  "ruby"
+ ],
+ "detect": [
+  "\\bRails\\b|ActionController|Rack::"
+ ],
+ "frameworks": {
+  "rails": "\\bRails\\b|ActionController",
+  "rack": "Rack::"
+ },
+ "main": [
+  {
+   "pattern": "Rails\\.application\\.initialize!|run\\s+Rails\\.application",
+   "what": "rails app"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "def\\s+call\\s*\\(\\s*env\\s*\\)",
+   "what": "rack middleware"
+  },
+  {
+   "pattern": "before_action|around_action",
+   "what": "controller filter"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "config\\.middleware\\.(use|insert_before|insert_after|delete)",
+   "what": "middleware stack"
+  },
+  {
+   "pattern": "skip_before_action",
+   "what": "filter skipped"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "^\\s*(get|post|put|patch|delete|resources?|match)\\s+['\\\":]",
+   "what": "route"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "<\\s*(ApplicationJob|ActiveJob::Base)|include\\s+Sidekiq::(Worker|Job)",
+   "what": "job",
+   "type": "schedule"
+  }
+ ],
+ "wiring": [],
+ "schema": [
+  {
+   "pattern": "<\\s*(ApplicationRecord|ActiveRecord::Base)",
+   "what": "active record model"
+  },
+  {
+   "pattern": "create_table\\s+:",
+   "what": "migration"
+  }
+ ],
+ "config": {
+  "files": [
+   "config/(application|environments/\\w+)\\.rb$"
+  ],
+  "keys": [
+   "force_ssl",
+   "cors",
+   "session_store"
+  ]
+ }
+}

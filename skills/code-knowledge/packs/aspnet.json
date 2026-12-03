@@ -1,0 +1,91 @@
+{
+ "name": "aspnet",
+ "description": "ASP.NET Core (minimal APIs and MVC).",
+ "languages": [
+  "csharp"
+ ],
+ "detect": [
+  "Microsoft\\.AspNetCore"
+ ],
+ "frameworks": {
+  "aspnet-core": "Microsoft\\.AspNetCore"
+ },
+ "main": [
+  {
+   "pattern": "WebApplication\\.CreateBuilder|CreateHostBuilder|\\.Run\\s*\\(\\s*\\)\\s*;",
+   "what": "host builder"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "public\\s+(async\\s+)?Task\\s+(Invoke|InvokeAsync)\\s*\\(\\s*HttpContext",
+   "what": "middleware class"
+  },
+  {
+   "pattern": ":\\s*IMiddleware\\b",
+   "what": "middleware interface"
+  },
+  {
+   "pattern": ":\\s*(IAuthorizationFilter|IActionFilter|IAsyncActionFilter|AuthorizationHandler<)",
+   "what": "filter or handler"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "\\bapp\\.Use\\w*\\s*\\(",
+   "what": "middleware use (order = call order)"
+  },
+  {
+   "pattern": "\\.AddAuthentication|\\.AddAuthorization|\\.AddPolicy",
+   "what": "auth setup"
+  },
+  {
+   "pattern": "\\[Authorize|\\[AllowAnonymous",
+   "what": "authorization attribute"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "\\bapp\\.Map(Get|Post|Put|Delete|Patch)?\\s*\\(",
+   "what": "minimal route"
+  },
+  {
+   "pattern": "\\[Http(Get|Post|Put|Delete|Patch)|\\[Route\\(",
+   "what": "mvc route"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": ":\\s*(BackgroundService|IHostedService)\\b",
+   "what": "hosted service",
+   "type": "schedule"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "builder\\.Services\\.Add\\w+",
+   "what": "service registration"
+  }
+ ],
+ "schema": [
+  {
+   "pattern": ":\\s*DbContext\\b|DbSet<",
+   "what": "ef core"
+  },
+  {
+   "pattern": "migrationBuilder\\.(CreateTable|AddColumn)",
+   "what": "migration"
+  }
+ ],
+ "config": {
+  "files": [
+   "appsettings(\\.\\w+)?\\.json$"
+  ],
+  "keys": [
+   "Cors",
+   "Jwt",
+   "ConnectionStrings",
+   "Authentication"
+  ]
+ }
+}

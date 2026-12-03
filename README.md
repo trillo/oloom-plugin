@@ -120,6 +120,11 @@ the Agent Keys → setup wizard renders this step with the MCP URL already fille
 
 ## Status
 
+v0.3.0: code knowledge base, Oloom 2.0 passes: `census.mjs` (no AI) with framework packs as data
+(`skills/code-knowledge/packs/`: Spring, Express/NestJS, Django, FastAPI/Flask, Go, ASP.NET, Rails,
+Rust); boot file with starting points and "Found by the agent"; `code-knowledge` routes to the system
+skills `code-boot`, `code-structure`, `code-data-model`, `code-inventory` 0.13 and `code-cleanup`.
+
 v0.2.0: renamed Architect → Oloom: plugin, marketplace and MCP server `oloom`; repo
 `trillo/oloom-plugin`; client id `oloom-TAO`; overview skill `oloom-overview`.
 
@@ -137,5 +142,5 @@ deploy) plus each user's own (`listSkills` / `getSkill` / `saveSkill` / `deleteS
 The local scripts have zero dependencies; their tests use Node's built-in runner and need `git` on PATH:
 
 ```sh
-node --test tests/prepass.test.mjs
+node --test tests/*.test.mjs
 ```

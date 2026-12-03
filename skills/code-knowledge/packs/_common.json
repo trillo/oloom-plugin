@@ -1,0 +1,173 @@
+{
+ "name": "_common",
+ "description": "Language-independent markers used with every pack: run commands, build files, outbound dependencies, schema files, documents, and suspects for the unclassified list.",
+ "buildFiles": [
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts",
+  "settings.gradle",
+  "settings.gradle.kts",
+  "package.json",
+  "requirements.txt",
+  "pyproject.toml",
+  "setup.py",
+  "Pipfile",
+  "go.mod",
+  "Cargo.toml",
+  "Gemfile",
+  "composer.json",
+  "*.csproj",
+  "*.fsproj",
+  "mix.exs",
+  "build.sbt",
+  "CMakeLists.txt",
+  "Makefile"
+ ],
+ "runFiles": [
+  "Dockerfile",
+  "Dockerfile.*",
+  "Procfile",
+  "docker-compose.yml",
+  "docker-compose.yaml",
+  "compose.yaml",
+  "app.yaml",
+  "*.service",
+  "run*.sh",
+  "start*.sh",
+  "entrypoint*.sh",
+  "k8s/*.yaml",
+  "kubernetes/*.yaml",
+  "helm/**/*.yaml",
+  "deploy/**/*.yaml"
+ ],
+ "runMarkers": [
+  {
+   "pattern": "^\\s*(ENTRYPOINT|CMD)\\b",
+   "what": "container entry"
+  },
+  {
+   "pattern": "^\\s*web:|^\\s*worker:",
+   "what": "procfile process"
+  },
+  {
+   "pattern": "\\b(java\\s+-jar|java\\s+-cp|node\\s+\\S+\\.m?js|python\\s+-m\\s+\\S+|python\\s+\\S+\\.py|uvicorn|gunicorn|dotnet\\s+\\S+\\.dll)\\b",
+   "what": "run command"
+  }
+ ],
+ "outbound": {
+  "postgresql": "database:postgresql",
+  "org.postgresql": "database:postgresql",
+  "psycopg": "database:postgresql",
+  "pg\"": "database:postgresql",
+  "mysql": "database:mysql",
+  "mariadb": "database:mysql",
+  "sqlite": "database:sqlite",
+  "mongodb": "database:mongodb",
+  "mongoose": "database:mongodb",
+  "oracle": "database:oracle",
+  "sqlserver": "database:sqlserver",
+  "mssql": "database:sqlserver",
+  "cassandra": "database:cassandra",
+  "jedis": "cache:redis",
+  "lettuce": "cache:redis",
+  "redis": "cache:redis",
+  "ioredis": "cache:redis",
+  "memcache": "cache:memcached",
+  "kafka": "queue:kafka",
+  "amqp": "queue:rabbitmq",
+  "rabbitmq": "queue:rabbitmq",
+  "pubsub": "queue:pubsub",
+  "sqs": "queue:sqs",
+  "nats": "queue:nats",
+  "google-cloud-storage": "storage:gcs",
+  "aws-sdk": "cloud:aws",
+  "boto3": "cloud:aws",
+  "azure": "cloud:azure",
+  "s3": "storage:s3",
+  "okhttp": "http-client",
+  "httpclient": "http-client",
+  "webclient": "http-client",
+  "webflux": "http-client",
+  "axios": "http-client",
+  "node-fetch": "http-client",
+  "requests": "http-client",
+  "httpx": "http-client",
+  "reqwest": "http-client",
+  "retrofit": "http-client",
+  "grpc": "rpc:grpc",
+  "mail": "email",
+  "sendgrid": "email",
+  "twilio": "sms",
+  "firebase": "push",
+  "elasticsearch": "search:elasticsearch",
+  "opensearch": "search:opensearch",
+  "openai": "llm",
+  "anthropic": "llm",
+  "vertexai": "llm",
+  "genai": "llm"
+ },
+ "schema": [
+  {
+   "pattern": "(?i)^\\s*create\\s+(table|view|index)\\b",
+   "what": "DDL"
+  },
+  {
+   "pattern": "(?i)^\\s*alter\\s+table\\b",
+   "what": "DDL"
+  }
+ ],
+ "schemaFiles": [
+  "*.sql",
+  "**/migrations/**",
+  "**/migration/**",
+  "**/db/migrate/**",
+  "**/flyway/**",
+  "**/liquibase/**",
+  "*.prisma",
+  "schema.graphql",
+  "*.avsc",
+  "*.proto"
+ ],
+ "docs": [
+  "README*",
+  "CLAUDE.md",
+  "AGENTS.md",
+  "ARCHITECTURE*",
+  "docs/**/*.md",
+  "doc/**/*.md"
+ ],
+ "suspects": {
+  "main": [
+   {
+    "pattern": "public\\s+static\\s+void\\s+main\\s*\\(",
+    "what": "java main"
+   },
+   {
+    "pattern": "^if\\s+__name__\\s*==\\s*['\\\"]__main__['\\\"]",
+    "what": "python main"
+   },
+   {
+    "pattern": "^func\\s+main\\s*\\(\\s*\\)",
+    "what": "go main"
+   },
+   {
+    "pattern": "^fn\\s+main\\s*\\(",
+    "what": "rust main"
+   },
+   {
+    "pattern": "static\\s+(async\\s+)?(void|int|Task)\\s+Main\\s*\\(",
+    "what": "c# main"
+   },
+   {
+    "pattern": "^int\\s+main\\s*\\(",
+    "what": "c/c++ main"
+   }
+  ],
+  "middleware": [
+   {
+    "pattern": "\\b(class|struct|type)\\s+\\w*(Filter|Middleware|Interceptor|Guard|Handler|Pipe)\\b",
+    "what": "middleware-like name"
+   }
+  ]
+ }
+}

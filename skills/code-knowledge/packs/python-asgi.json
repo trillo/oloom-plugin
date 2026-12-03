@@ -1,0 +1,98 @@
+{
+ "name": "python-asgi",
+ "description": "FastAPI, Starlette and Flask.",
+ "languages": [
+  "python"
+ ],
+ "detect": [
+  "\\b(fastapi|starlette|flask)\\b"
+ ],
+ "frameworks": {
+  "fastapi": "\\bfastapi\\b",
+  "starlette": "\\bstarlette\\b",
+  "flask": "\\bflask\\b"
+ },
+ "main": [
+  {
+   "pattern": "uvicorn\\.run\\s*\\(|app\\.run\\s*\\(",
+   "what": "server run"
+  },
+  {
+   "pattern": "=\\s*(FastAPI|Flask)\\s*\\(",
+   "what": "application object"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "\\.add_middleware\\s*\\(|@app\\.middleware\\s*\\(",
+   "what": "asgi middleware"
+  },
+  {
+   "pattern": "BaseHTTPMiddleware",
+   "what": "middleware class"
+  },
+  {
+   "pattern": "@\\w+\\.(before_request|after_request)",
+   "what": "flask hook"
+  },
+  {
+   "pattern": "Depends\\s*\\(\\s*\\w*(auth|user|token|current)",
+   "what": "auth dependency"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "include_router\\s*\\(|register_blueprint\\s*\\(",
+   "what": "router mount"
+  },
+  {
+   "pattern": "dependencies\\s*=\\s*\\[",
+   "what": "route dependencies"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "@\\w+\\.(get|post|put|delete|patch|route|api_route)\\s*\\(",
+   "what": "route"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "@(shared_task|app\\.task)|BackgroundTasks|@repeat_every|scheduler\\.add_job",
+   "what": "background or scheduled",
+   "type": "schedule"
+  },
+  {
+   "pattern": "@\\w+\\.on_event\\s*\\(|lifespan",
+   "what": "lifecycle",
+   "type": "lifecycle"
+  }
+ ],
+ "wiring": [],
+ "schema": [
+  {
+   "pattern": "class\\s+\\w+\\(.*(Base|SQLModel|DeclarativeBase)\\)\\s*:",
+   "what": "orm model"
+  },
+  {
+   "pattern": "__tablename__\\s*=",
+   "what": "orm table"
+  },
+  {
+   "pattern": "op\\.(create_table|add_column)",
+   "what": "alembic migration"
+  }
+ ],
+ "config": {
+  "files": [
+   "(settings|config)\\.py$",
+   "\\.env\\.example$"
+  ],
+  "keys": [
+   "CORS",
+   "SECRET",
+   "JWT",
+   "DATABASE"
+  ]
+ }
+}

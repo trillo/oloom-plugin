@@ -1,0 +1,160 @@
+// Tests for skills/code-knowledge/scripts/census.mjs and the shipped packs.
+// Run: node --test tests/   (Node 18+, no dependencies)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { census, loadPacks } from "../skills/code-knowledge/scripts/census.mjs";
+
+function write(root, rel, text) {
+  mkdirSync(join(root, rel, ".."), { recursive: true });
+  writeFileSync(join(root, rel), text);
+}
+
+function fixture() {
+  const base = mkdtempSync(join(tmpdir(), "census-"));
+  const lib = join(base, "shop-core"), app = join(base, "shop-api"), gw = join(base, "shop-gateway"), tool = join(base, "tools");
+  write(lib, "pom.xml", `<project><artifactId>shop-core</artifactId>
+  <dependencies><dependency><artifactId>spring-boot-starter-web</artifactId></dependency></dependencies></project>`);
+  write(lib, "src/main/java/acme/core/TenantFilter.java", `package acme.core;
+import org.springframework.core.annotation.Order;
+import jakarta.servlet.Filter;
+// implements Filter in a comment must not count
+@Order(-2)
+public class TenantFilter implements Filter {
+}
+`);
+  write(lib, "src/main/java/acme/core/AccessGuard.java", `package acme.core;
+import org.springframework.stereotype.Component;
+public class AccessGuard {
+}
+`);
+  write(app, "pom.xml", `<project><artifactId>shop-api</artifactId>
+  <!-- shop-gateway fronts this service -->
+  <dependencies>
+    <dependency><artifactId>shop-core</artifactId></dependency>
+    <dependency><artifactId>postgresql</artifactId><groupId>org.postgresql</groupId></dependency>
+    <dependency><artifactId>spring-boot-starter-data-redis</artifactId></dependency>
+  </dependencies></project>`);
+  write(app, "Dockerfile", `FROM eclipse-temurin:21\nENV DB_PASSWORD=hunter2\nENTRYPOINT ["java", "-jar", "/app.jar", "--api_key=abc123"]\n`);
+  write(app, "src/main/java/acme/api/ApiServer.java", `package acme.api;
+import org.springframework.boot.SpringApplication;
+@SpringBootApplication
+@ComponentScan({"acme.core", "acme.api"})
+public class ApiServer {
+  public static void main(String[] a) { SpringApplication.run(ApiServer.class, a); }
+}
+`);
+  write(app, "src/main/java/acme/api/OrderController.java", `package acme.api;
+import org.springframework.web.bind.annotation.*;
+@RestController
+public class OrderController {
+  @GetMapping("/orders/{id}") public Object get() { return null; }
+  @Scheduled(cron = "0 0 * * * *") public void nightly() {}
+}
+`);
+  write(app, "src/main/java/acme/api/Order.java", `package acme.api;\nimport org.springframework.data.annotation.Id;\n@Entity\n@Table(name = "orders")\npublic class Order {}\n`);
+  write(app, "src/main/resources/application.yml", `server:\n  port: 8080\nspring:\n  datasource:\n    password: hunter2\n  security:\n    oauth2:\n      client-secret: s3cret\n`);
+  write(app, "src/main/resources/db/migration/V1__init.sql", "CREATE TABLE orders (id bigint);\nALTER TABLE orders ADD COLUMN total int;\n");
+  write(app, "README.md", "# shop api\n");
+  write(gw, "package.json", JSON.stringify({ name: "shop-gateway", scripts: { start: "node server.js" }, dependencies: { express: "4", axios: "1" } }));
+  write(gw, "server.js", `const express = require('express');
+const app = express();
+app.use(helmet());
+app.use('/api', (req, res, next) => next());
+app.get('/health', (req, res) => res.send('ok'));
+app.listen(3000);
+`);
+  write(tool, "main.c", "int main(void) { return 0; }\n");
+  return { base, lib, app, gw, tool };
+}
+
+test("census: packs, frameworks, middleware, mains, routes, entries, schema, docs", () => {
+  const f = fixture();
+  const r = census([{ name: "shop-core", folder: f.lib }, { name: "shop-api", folder: f.app }, { name: "shop-gateway", folder: f.gw }]);
+  const [core, api, gw] = r.codebases;
+  assert.deepEqual(core.summary.packs, ["spring"]);
+  assert.equal(core.detail.middleware.length, 1, "comment line and import line don't count");
+  assert.equal(core.detail.middleware[0].what, "servlet filter");
+  assert.ok(core.detail.registration.some((x) => x.text === "@Order(-2)"));
+  assert.ok(core.summary.unclassified.some((u) => u.path.endsWith("AccessGuard.java")), "middleware-like name no pack explained");
+  assert.ok(!core.summary.unclassified.some((u) => u.path.endsWith("TenantFilter.java")));
+
+  assert.ok(api.summary.mains.some((m) => m.path.endsWith("ApiServer.java")));
+  assert.equal(api.summary.routes, 1);
+  assert.deepEqual(api.detail.entries.map((e) => e.type), ["schedule"]);
+  assert.ok(api.detail.wiring.some((w) => w.what === "component scan"));
+  assert.ok(api.detail.schema.some((s) => s.what === "orm entity"));
+  assert.ok(api.detail.schema.some((s) => /2 DDL/.test(s.what)));
+  assert.deepEqual(api.detail.docs, ["README.md"]);
+  assert.ok(api.summary.outbound.includes("database:postgresql") && api.summary.outbound.includes("cache:redis"));
+
+  assert.deepEqual(gw.summary.packs, ["express"]);
+  assert.ok(gw.summary.frameworks.includes("express"));
+  assert.ok(gw.summary.mains.some((m) => m.path === "server.js"));
+  assert.ok(gw.detail.middleware.length >= 2);
+  assert.ok(gw.summary.deployableCandidates.some((d) => d.what === "npm script start" && d.command === "node server.js"));
+  assert.ok(gw.summary.outbound.includes("http-client"));
+});
+
+test("census: dependsOn from build files, not from comments", () => {
+  const f = fixture();
+  const r = census([{ name: "shop-core", folder: f.lib }, { name: "shop-api", folder: f.app }, { name: "shop-gateway", folder: f.gw }]);
+  const by = Object.fromEntries(r.codebases.map((c) => [c.name, c.summary.dependsOn]));
+  assert.deepEqual(by["shop-api"], ["shop-core"]);
+  assert.deepEqual(by["shop-core"], []);
+  assert.deepEqual(by["shop-gateway"], []);
+});
+
+test("census: no values leave the machine — key names only, run commands redacted", () => {
+  const f = fixture();
+  const r = census([{ name: "shop-api", folder: f.app }]);
+  const all = JSON.stringify(r);
+  assert.ok(!all.includes("hunter2") && !all.includes("s3cret") && !all.includes("abc123"));
+  const cfg = r.codebases[0].detail.config[0];
+  assert.deepEqual(cfg.keys.map((k) => k.key), ["server.port", "spring.security.oauth2.client-secret"]);
+  const entry = r.codebases[0].summary.deployableCandidates.find((d) => d.what === "container entry");
+  assert.match(entry.command, /api_key=\*\*\*/);
+});
+
+test("census: languages without a pack are unclassified; generic mains still found", () => {
+  const f = fixture();
+  const r = census([{ name: "tools", folder: f.tool }]);
+  const s = r.codebases[0].summary;
+  assert.deepEqual(s.packs, []);
+  assert.ok(s.unclassified.some((u) => /no pack covers c$/.test(u.what)));
+  assert.ok(s.mains.some((m) => m.kind === "c/c++ main"));
+});
+
+test("census: a local pack is added, and replaces a shipped pack of the same name", () => {
+  const f = fixture();
+  const dir = mkdtempSync(join(tmpdir(), "packs-"));
+  writeFileSync(join(dir, "inhouse.json"), JSON.stringify({ name: "inhouse", languages: ["java"], detect: ["acme\\.core"],
+    middleware: [{ pattern: "class\\s+\\w+Guard\\b", what: "in-house guard" }] }));
+  const r = census([{ name: "shop-core", folder: f.lib }], { packDirs: [dir] });
+  const s = r.codebases[0];
+  assert.deepEqual(s.summary.localPacks, ["inhouse"]);
+  assert.ok(s.detail.middleware.some((m) => m.what === "in-house guard"));
+  assert.ok(!s.summary.unclassified.some((u) => u.path.endsWith("AccessGuard.java")));
+
+  writeFileSync(join(dir, "spring.json"), JSON.stringify({ name: "spring", languages: ["java"], detect: ["never-matches-anything"] }));
+  const r2 = census([{ name: "shop-core", folder: f.lib }], { packDirs: [dir] });
+  assert.ok(!r2.codebases[0].summary.packs.includes("spring"));
+});
+
+test("packs: every shipped pack parses and its patterns compile", () => {
+  const { packs } = loadPacks();
+  assert.ok(packs.size >= 9);
+  const dir = new URL("../skills/code-knowledge/packs/", import.meta.url).pathname;
+  for (const f of readdirSync(dir)) {
+    const p = JSON.parse(readFileSync(join(dir, f), "utf-8"));
+    const pats = [];
+    for (const k of ["main", "middleware", "registration", "route", "entry", "wiring", "schema", "runMarkers"]) for (const m of p[k] || []) pats.push(m.pattern);
+    for (const v of Object.values(p.frameworks || {})) pats.push(v);
+    for (const v of p.detect || []) pats.push(v);
+    for (const v of (p.config || {}).files || []) pats.push(v);
+    for (const s of Object.values(p.suspects || {})) for (const m of s) pats.push(m.pattern);
+    for (const pat of pats) assert.doesNotThrow(() => new RegExp(pat.replace(/^\(\?i\)/, "")), `${f}: ${pat}`);
+  }
+});

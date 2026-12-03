@@ -1,0 +1,60 @@
+{
+ "name": "rust-web",
+ "description": "Rust actix-web and axum.",
+ "languages": [
+  "rust"
+ ],
+ "detect": [
+  "actix_web|axum::"
+ ],
+ "frameworks": {
+  "actix-web": "actix_web",
+  "axum": "axum::"
+ },
+ "main": [
+  {
+   "pattern": "#\\[(actix_web|tokio)::main\\]|HttpServer::new|axum::serve|Server::bind",
+   "what": "server main"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "impl<.*>\\s+(Transform|Service)<|from_fn\\s*\\(|middleware::from_fn",
+   "what": "middleware"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "\\.wrap\\s*\\(|\\.layer\\s*\\(|\\.route_layer\\s*\\(",
+   "what": "middleware layer (order matters)"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "#\\[(get|post|put|delete|patch)\\s*\\(\\s*\\\"|\\.route\\s*\\(\\s*\\\"/",
+   "what": "route"
+  }
+ ],
+ "entry": [],
+ "wiring": [],
+ "schema": [
+  {
+   "pattern": "#\\[derive\\([^)]*(Queryable|Insertable|FromRow|DeriveEntityModel)",
+   "what": "model"
+  },
+  {
+   "pattern": "table!\\s*\\{",
+   "what": "diesel table"
+  }
+ ],
+ "config": {
+  "files": [
+   "(config|settings)\\.(toml|ya?ml)$"
+  ],
+  "keys": [
+   "port",
+   "cors",
+   "database"
+  ]
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "name": "django",
+ "description": "Django and Django REST framework.",
+ "languages": [
+  "python"
+ ],
+ "detect": [
+  "\\bdjango\\b"
+ ],
+ "frameworks": {
+  "django": "\\bdjango\\b",
+  "django-rest-framework": "rest_framework"
+ },
+ "main": [
+  {
+   "pattern": "execute_from_command_line|get_wsgi_application|get_asgi_application",
+   "what": "django entry"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "^\\s*def\\s+__call__\\s*\\(\\s*self\\s*,\\s*request",
+   "what": "middleware call"
+  },
+  {
+   "pattern": "MiddlewareMixin",
+   "what": "middleware class"
+  },
+  {
+   "pattern": "class\\s+\\w+\\(.*(BasePermission|BaseAuthentication)\\)",
+   "what": "drf permission or authentication"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "^\\s*MIDDLEWARE\\s*=",
+   "what": "middleware list (order)"
+  },
+  {
+   "pattern": "DEFAULT_PERMISSION_CLASSES|DEFAULT_AUTHENTICATION_CLASSES",
+   "what": "drf defaults"
+  },
+  {
+   "pattern": "permission_classes\\s*=|authentication_classes\\s*=",
+   "what": "view permission"
+  },
+  {
+   "pattern": "@(login_required|permission_required|csrf_exempt)",
+   "what": "view decorator"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "\\b(path|re_path|url)\\s*\\(\\s*r?['\\\"]",
+   "what": "url route"
+  },
+  {
+   "pattern": "router\\.register\\s*\\(",
+   "what": "drf router"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "@(shared_task|app\\.task|periodic_task)",
+   "what": "celery task",
+   "type": "schedule"
+  },
+  {
+   "pattern": "class\\s+Command\\(BaseCommand\\)",
+   "what": "management command",
+   "type": "cli"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "^\\s*INSTALLED_APPS\\s*=",
+   "what": "installed apps"
+  }
+ ],
+ "schema": [
+  {
+   "pattern": "class\\s+\\w+\\((models\\.)?Model\\)",
+   "what": "django model"
+  },
+  {
+   "pattern": "migrations\\.(CreateModel|AddField|AlterField)",
+   "what": "migration"
+  }
+ ],
+ "config": {
+  "files": [
+   "settings(/\\w+)?\\.py$",
+   "settings_\\w+\\.py$"
+  ],
+  "keys": [
+   "ALLOWED_HOSTS",
+   "CORS",
+   "SECURE_",
+   "SESSION_",
+   "CSRF_",
+   "AUTH"
+  ]
+ }
+}

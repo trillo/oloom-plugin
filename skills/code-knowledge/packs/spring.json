@@ -1,0 +1,191 @@
+{
+ "name": "spring",
+ "description": "Spring Boot, Spring MVC (servlet), WebFlux (reactive), Spring Security and Spring Cloud Gateway.",
+ "languages": [
+  "java",
+  "kotlin"
+ ],
+ "detect": [
+  "org\\.springframework"
+ ],
+ "frameworks": {
+  "spring-cloud-gateway": "org\\.springframework\\.cloud\\.gateway",
+  "spring-webflux": "org\\.springframework\\.web\\.reactive|ServerWebExchange",
+  "spring-webmvc": "org\\.springframework\\.web\\.servlet|jakarta\\.servlet|javax\\.servlet",
+  "spring-security": "org\\.springframework\\.security"
+ },
+ "main": [
+  {
+   "pattern": "SpringApplication\\.run\\s*\\(|runApplication<",
+   "what": "application main"
+  },
+  {
+   "pattern": "@SpringBootApplication",
+   "what": "boot application"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "implements\\s+[\\w.,<>\\s]*\\b(jakarta\\.servlet\\.|javax\\.servlet\\.)?Filter\\b",
+   "what": "servlet filter"
+  },
+  {
+   "pattern": "extends\\s+(OncePerRequestFilter|GenericFilterBean|AbstractAuthenticationProcessingFilter|BasicAuthenticationFilter)\\b",
+   "what": "servlet filter"
+  },
+  {
+   "pattern": "implements\\s+[\\w.,<>\\s]*\\bHandlerInterceptor\\b",
+   "what": "mvc interceptor"
+  },
+  {
+   "pattern": "implements\\s+[\\w.,<>\\s]*\\bWebFilter\\b",
+   "what": "reactive web filter"
+  },
+  {
+   "pattern": "implements\\s+[\\w.,<>\\s]*\\b(GlobalFilter|GatewayFilter)\\b",
+   "what": "gateway filter"
+  },
+  {
+   "pattern": "extends\\s+AbstractGatewayFilterFactory\\b",
+   "what": "gateway filter factory"
+  },
+  {
+   "pattern": "@ControllerAdvice|@RestControllerAdvice",
+   "what": "error handling advice"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "FilterRegistrationBean",
+   "what": "filter registration"
+  },
+  {
+   "pattern": "\\.addUrlPatterns\\s*\\(",
+   "what": "filter url patterns"
+  },
+  {
+   "pattern": "\\.setOrder\\s*\\(",
+   "what": "order"
+  },
+  {
+   "pattern": "@Order\\s*\\(",
+   "what": "order"
+  },
+  {
+   "pattern": "\\bgetOrder\\s*\\(\\s*\\)",
+   "what": "order"
+  },
+  {
+   "pattern": "Ordered\\.(HIGHEST|LOWEST)_PRECEDENCE",
+   "what": "order"
+  },
+  {
+   "pattern": "addInterceptors\\s*\\(|addPathPatterns\\s*\\(|excludePathPatterns\\s*\\(",
+   "what": "interceptor registration"
+  },
+  {
+   "pattern": "SecurityFilterChain|SecurityWebFilterChain|WebSecurityConfigurerAdapter",
+   "what": "security chain"
+  },
+  {
+   "pattern": "\\.(requestMatchers|antMatchers|pathMatchers|mvcMatchers)\\s*\\(",
+   "what": "security path rule"
+  },
+  {
+   "pattern": "\\.(permitAll|authenticated|hasRole|hasAuthority|denyAll)\\s*\\(",
+   "what": "security access rule"
+  },
+  {
+   "pattern": "\\.addFilter(Before|After|At)?\\s*\\(",
+   "what": "security filter position"
+  },
+  {
+   "pattern": "@WebFilter",
+   "what": "web filter annotation"
+  },
+  {
+   "pattern": "RouteLocator(Builder)?\\b|\\.routes\\s*\\(\\s*\\)|\\.route\\s*\\(\\s*\\\"[\\w.-]+\\\"",
+   "what": "gateway route"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "@(Request|Get|Post|Put|Delete|Patch)Mapping\\b",
+   "what": "mvc route"
+  },
+  {
+   "pattern": "RouterFunctions\\.route|\\.andRoute\\s*\\(",
+   "what": "functional route"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "@Scheduled\\b",
+   "what": "scheduled job",
+   "type": "schedule"
+  },
+  {
+   "pattern": "@(KafkaListener|RabbitListener|JmsListener|SqsListener)\\b",
+   "what": "message listener",
+   "type": "message"
+  },
+  {
+   "pattern": "@EventListener\\b|ApplicationListener<",
+   "what": "application event",
+   "type": "event"
+  },
+  {
+   "pattern": "implements\\s+(CommandLineRunner|ApplicationRunner)\\b",
+   "what": "startup runner",
+   "type": "lifecycle"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "@ComponentScan|scanBasePackages|@EnableJpaRepositories|@EntityScan|@Import\\s*\\(",
+   "what": "component scan"
+  },
+  {
+   "pattern": "@Profile\\s*\\(",
+   "what": "profile condition"
+  },
+  {
+   "pattern": "@ConditionalOn\\w+",
+   "what": "conditional bean"
+  }
+ ],
+ "schema": [
+  {
+   "pattern": "@Entity\\b|@Table\\s*\\(|@Document\\s*\\(",
+   "what": "orm entity"
+  },
+  {
+   "pattern": "extends\\s+(JpaRepository|CrudRepository|MongoRepository)\\b",
+   "what": "repository"
+  }
+ ],
+ "config": {
+  "files": [
+   "application[\\w-]*\\.(ya?ml|properties)$",
+   "bootstrap[\\w-]*\\.(ya?ml|properties)$"
+  ],
+  "keys": [
+   "spring\\.cloud\\.gateway",
+   "server\\.(port|servlet|forward-headers)",
+   "spring\\.security",
+   "filter",
+   "cors",
+   "forward",
+   "spring\\.profiles",
+   "management\\.",
+   "base[-.]?url$",
+   "\\.(url|uri)$",
+   "backend",
+   "upstream"
+  ]
+ },
+ "defaultOrder": {
+  "spring-security": -100,
+  "note": "Spring Security's chain runs as one servlet filter at order -100 (SecurityProperties.DEFAULT_FILTER_ORDER) unless changed; Ordered.HIGHEST_PRECEDENCE runs first; filters without an order run after ordered ones, in an unspecified order."
+ }
+}

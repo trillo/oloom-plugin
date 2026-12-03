@@ -77,6 +77,9 @@ function display(url) {
   return String(url).replace(/^([a-z+]+:\/\/)[^@/]+@/i, "$1");
 }
 
+// Files the boot procedure writes into oloom_boot/ that are not starting information.
+const BOOT_FILES = new Set(["how_to_write_the_boot_file.md"]);
+
 // --- parsing -------------------------------------------------------------------------------------
 
 export function parseBootstrap(text) {
@@ -85,7 +88,7 @@ export function parseBootstrap(text) {
   for (const raw of text.split(/\r?\n/)) {
     const h = raw.match(/^##\s+(.+?)\s*$/);
     if (h) {
-      cur = h[1].replace(/\(optional\)/i, "").trim().toLowerCase();
+      cur = h[1].replace(/\((optional|rough)\)/gi, "").trim().toLowerCase();
       sections[cur] = [];
       continue;
     }
@@ -110,7 +113,9 @@ export function parseBootstrap(text) {
   return {
     organization,
     application: { name: kv(app, /^name$/i), description: kv(app, /^description/i) },
-    repositories: sections["repositories"] || [],
+    startingPoints: sections["starting points"] || [],
+    howTheyConnect: (sections["how they connect"] || sections["how they connect (rough)"] || []).join("\n"),
+    foundByAgent: sections["found by the agent"] || [],
     startingInformation: sections["starting information"] || [],
     importantAreas: sections["important areas"] || [],
     exclusions: sections["exclusions"] || [],
@@ -153,10 +158,21 @@ export function check(bootPath) {
   const b = parseBootstrap(readFileSync(boot, "utf-8"));
   if (!b.organization) problems.push("Organization is empty");
   if (!b.application.name) problems.push("Application name is empty");
-  if (!b.repositories.length) problems.push("No repositories are listed");
+  if (!b.startingPoints.length) problems.push("No starting points are listed");
 
+  // A line is "<folder> (main: X)" (starting points) or "<folder> — <reason>" (found by the agent);
+  // "<parent>: a, b" lists several folders under one parent.
+  const lines = [
+    ...b.startingPoints.map((l) => ({ l, role: "starting-point" })),
+    ...b.foundByAgent.map((l) => ({ l, role: "found" })),
+  ];
   const codebases = [];
-  for (const line of b.repositories) {
+  for (const { l: full, role } of lines) {
+    let line = full, main = null, reason = null;
+    const rm = line.match(/^(.+?)\s+(?:—|–|--)\s+(.+)$/);
+    if (rm) { line = rm[1].trim(); reason = rm[2].trim(); }
+    const mm = line.match(/^(.+?)\s*\(main:\s*([^)]+)\)\s*$/i);
+    if (mm) { line = mm[1].trim(); main = mm[2].trim(); }
     if (isUrl(line.split("|")[0].trim())) {
       problems.push(`${display(line)}: list a local folder, not a URL. Clone the repository (a second clone `
         + `if you want the knowledge base's copy apart from your working copy) and put that folder here`);
@@ -167,7 +183,7 @@ export function check(bootPath) {
       ? pm[2].split(",").map((n) => n.trim()).filter(Boolean).map((n) => join(expand(pm[1], base), n))
       : [expand(line, base)];
     for (const path of entries) {
-      const cb = { name: basename(path), path, line };
+      const cb = { name: basename(path), path, line: full, role, ...(main ? { main } : {}), ...(reason ? { reason } : {}) };
       if (!existsSync(path) || !statSync(path).isDirectory()) {
         problems.push(`${path} does not exist or is not a folder`);
         codebases.push(cb);
@@ -218,7 +234,7 @@ export function check(bootPath) {
   };
   for (const f of readdirSync(bootDir)) {
     const full = join(bootDir, f);
-    if (f.startsWith(".") || resolve(full) === boot || !statSync(full).isFile()) continue;
+    if (f.startsWith(".") || resolve(full) === boot || BOOT_FILES.has(f) || !statSync(full).isFile()) continue;
     add(full, false);
   }
   for (const l of b.startingInformation) add(expand(l, base), true);
@@ -234,7 +250,7 @@ export function check(bootPath) {
   return {
     bootFile: boot, baseDir: base,
     organization: b.organization, application: b.application,
-    codebases, exclusions, domainPacks: b.domainPacks, importantAreas: b.importantAreas,
+    codebases, howTheyConnect: b.howTheyConnect, exclusions, domainPacks: b.domainPacks, importantAreas: b.importantAreas,
     notes: b.notes, startingInformation: starting,
     workingDirIsGitRepo: cwdGit, gitignoreNeeded,
     problems, warnings,

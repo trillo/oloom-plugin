@@ -1,0 +1,84 @@
+{
+ "name": "go-http",
+ "description": "Go net/http, gin, echo, chi and gorilla/mux.",
+ "languages": [
+  "go"
+ ],
+ "detect": [
+  "\\\"net/http\\\"|github\\.com/(gin-gonic|labstack/echo|go-chi|gorilla/mux)"
+ ],
+ "frameworks": {
+  "gin": "gin-gonic",
+  "echo": "labstack/echo",
+  "chi": "go-chi",
+  "gorilla-mux": "gorilla/mux",
+  "net-http": "\\\"net/http\\\""
+ },
+ "main": [
+  {
+   "pattern": "http\\.ListenAndServe(TLS)?\\s*\\(|\\.Run\\s*\\(\\s*\\\"?:|\\.Start\\s*\\(\\s*\\\":",
+   "what": "server listen"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "func\\s*\\w*\\(\\s*next\\s+http\\.Handler\\s*\\)\\s*http\\.Handler",
+   "what": "net/http middleware"
+  },
+  {
+   "pattern": "gin\\.HandlerFunc|echo\\.MiddlewareFunc",
+   "what": "framework middleware"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "\\.Use\\s*\\(",
+   "what": "middleware use (order = call order)"
+  },
+  {
+   "pattern": "\\.Group\\s*\\(|\\.Route\\s*\\(",
+   "what": "route group"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "\\.(GET|POST|PUT|DELETE|PATCH|Handle|HandleFunc|Get|Post|Put|Delete|Patch)\\s*\\(\\s*\\\"/",
+   "what": "route"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "cron\\.New\\s*\\(|time\\.NewTicker\\s*\\(",
+   "what": "scheduled",
+   "type": "schedule"
+  },
+  {
+   "pattern": "\\.Subscribe\\s*\\(|\\.Consume\\s*\\(",
+   "what": "consumer",
+   "type": "message"
+  }
+ ],
+ "wiring": [],
+ "schema": [
+  {
+   "pattern": "`gorm:\\\"|gorm\\.Model",
+   "what": "gorm model"
+  },
+  {
+   "pattern": "`db:\\\"",
+   "what": "struct mapping"
+  }
+ ],
+ "config": {
+  "files": [
+   "config\\.(ya?ml|toml|json)$",
+   "\\.env\\.example$"
+  ],
+  "keys": [
+   "PORT",
+   "CORS",
+   "JWT",
+   "DATABASE"
+  ]
+ }
+}
