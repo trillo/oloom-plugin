@@ -4,11 +4,13 @@
 // Commands:
 //   start <manifest.json> [--since-used]
 //       Prints the startCodeScan inputs as JSON: { repoUrl, branch, headCommit, defaultBranch, manifest,
-//       renames, excluded, uncertain } - the manifest without symbols, ready to pass to the tool.
+//       checkRules, renames, excluded, uncertain } - the manifest without symbols (with each file's check hits),
+//       ready to pass to the tool.
 //   plan <manifest.json> <startCodeScan-result.json> [--important <prefix-or-glob>]... [--out-dir dir]
 //         [--max-files 40] [--max-chars 60000]
 //       Writes one file per batch (batch-001.json, ...) with, for each file to read, the pre-pass facts
-//       (symbols, triggers, configuration keys) the agent starts from, and prints the plan.
+//       (symbols, triggers, configuration keys) the agent starts from and the security checks it must
+//       answer (each with the rule's title and question), and prints the plan.
 //       Order: important areas first, then entry points (files with triggers, controllers, handlers,
 //       listeners), services, data access and models, configuration, the rest; tests last. Within an
 //       order group files stay together by folder, so related files are read in the same batch.
@@ -41,7 +43,8 @@ export function startInputs(m) {
     repoUrl: m.repo.remoteUrl || "", subpath: m.repo.subpath || "", branch: m.repo.branch, headCommit: m.repo.headCommit,
     defaultBranch: m.repo.defaultBranch,
     manifest: m.files.map((f) => ({ path: f.path, contentHash: f.contentHash, uncommitted: f.uncommitted,
-      sizeBytes: f.sizeBytes, language: f.language, lineCount: f.lineCount })),
+      sizeBytes: f.sizeBytes, language: f.language, lineCount: f.lineCount, ...(f.checks ? { checks: f.checks } : {}) })),
+    checkRules: m.checkRules || [],
     renames: m.partial ? [] : (m.renames || []).map((r) => ({ from: r.from, to: r.to })),
     ...(m.partial ? { scanType: "on-demand" } : {}),
     excluded: m.excluded, uncertain: m.uncertain,
@@ -101,6 +104,7 @@ if (isMain) {
       const m = load(manifestPath), s = load(startPath);
       const { batches, missing } = plan(m, s, { important: a.important, maxFiles: Number(a["max-files"]) || 40,
                                                  maxChars: Number(a["max-chars"]) || 60000 });
+      const rules = new Map((m.checkRules || []).map((r) => [r.id, { title: r.title, ask: r.ask }]));
       const dir = resolve(a["out-dir"] || join(dirname(resolve(manifestPath)), "batches"));
       mkdirSync(dir, { recursive: true });
       const summary = batches.map((b, i) => {
@@ -109,7 +113,8 @@ if (isMain) {
           batch: i + 1, of: batches.length, scanId: s.scanId, headCommit: m.repo.headCommit,
           files: b.map((f) => ({ path: f.path, contentHash: f.contentHash, uncommitted: f.uncommitted, language: f.language,
             sizeBytes: f.sizeBytes, lineCount: f.lineCount, reason: f.reason, symbols: f.symbols || [],
-            triggers: f.triggers || [], configKeys: f.configKeys || [] })),
+            triggers: f.triggers || [], configKeys: f.configKeys || [],
+            checks: (f.checks || []).map((h) => ({ ...h, ...(rules.get(h.rule) || {}) })) })),
         }, null, 1) + "\n");
         return { batch: i + 1, file, files: b.length, chars: b.reduce((n, f) => n + (f.sizeBytes || 0), 0),
                  groups: [...new Set(b.map((f) => LABEL[f.rank]))] };

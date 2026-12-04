@@ -59,5 +59,9 @@ Scripts for these skills are local, in `scripts/` next to this file. Run them wi
   `packs/*.json`; a local pack in `oloom_boot/packs/` adds or overrides one;
 - `prepass.mjs`: the mechanical pre-pass of an inventory scan (no AI): the files to scan after the
   exclusion layers, content hashes, uncommitted flags, languages, regex symbols, framework-detected
-  triggers and configuration keys, the repository's URL, branch and HEAD, and renames since a commit;
+  triggers and configuration keys, the repository's URL, branch and HEAD, renames since a commit, and the
+  security checklist hits (`checks.mjs`: core rules plus the knowledge base's own, `--rules`);
+- `checks.mjs`: the security checklist: line patterns for code that needs a security answer (outbound URLs,
+  file paths, redirects, raw HTML, commands, deserializers, identity from the request, scope bypasses, guard
+  defaults, token issue and lifecycle, weak random and crypto, secrets, logging of sensitive values);
 - `plan_batches.mjs`: the startCodeScan inputs from a manifest, and the ordered batches to read.

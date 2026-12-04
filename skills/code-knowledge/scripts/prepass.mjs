@@ -17,12 +17,16 @@
 //   - the repository's normalized remote URL, the folder's subpath inside it (monorepos), branch, HEAD
 //     commit and default branch (origin/HEAD);
 //   - with --since <commit>: renames between that commit and HEAD;
+//   - the security checklist (checks.mjs): per file, the rules whose pattern a line matches
+//     (`checks: [{ rule, lines }]`), and `checkRules`, the table of the rules that hit; core rules plus the
+//     knowledge base's own (--rules <listCodeCheckRules result>);
 //   - excluded folders (one entry each, with a file count) and excluded or uncertain files, each
 //     with a reason. Files that may be generated are reported as uncertain, not scanned.
 // Folders that aren't git repositories are walked directly and hashed the way git does.
 //
 // Usage: node prepass.mjs <repo-folder> [--exclude <pattern>]... [--since <commit>]
 //                         [--only <path or pattern>]... [--out manifest.json] [--no-symbols]
+//                         [--rules app-rules.json] [--no-checks]
 // --only lists just the chosen files, for an on-demand scan (startCodeScan scanType "on-demand").
 // Without --out the manifest goes to stdout; with --out, stdout gets a short summary.
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, openSync, readSync, closeSync, realpathSync } from "node:fs";
@@ -30,8 +34,9 @@ import { execFileSync } from "node:child_process";
 import { join, resolve, extname, basename } from "node:path";
 import { createHash } from "node:crypto";
 import { normalizeRepoUrl } from "./bootstrap.mjs";
+import { CORE_RULES, CHECKS_VERSION, compileRules, runChecks, ruleTable, appRules } from "./checks.mjs";
 
-export const PREPASS_VERSION = "prepass@0.1";
+export const PREPASS_VERSION = "prepass@0.2";
 const MAX_BYTES = 1024 * 1024;
 
 const DENY_DIRS = new Set(["node_modules", "bower_components", "vendor", ".venv", "venv", "site-packages",
@@ -476,7 +481,7 @@ export function extract(lang, text) {
 
 // --- manifest ------------------------------------------------------------------------------------
 
-export function prepass(repoDir, { excludes = [], since = null, symbols = true, only = [] } = {}) {
+export function prepass(repoDir, { excludes = [], since = null, symbols = true, only = [], checks = true, rules: checkRuleList = [] } = {}) {
   const root = resolve(repoDir);
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`${root} is not a folder`);
   const isGit = (git(root, ["rev-parse", "--is-inside-work-tree"]) || "").trim() === "true";
@@ -604,16 +609,28 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
   }
 
   // Lines, symbols, triggers, configuration keys.
-  const totals = { symbols: 0, triggers: 0, configKeys: 0 };
+  const totals = { symbols: 0, triggers: 0, configKeys: 0, checks: 0, filesWithChecks: 0 };
+  const compiled = checks ? compileRules([...CORE_RULES, ...checkRuleList]) : { rules: [], errors: [] };
+  for (const e of compiled.errors) warnings.push(`check ${e}`);
+  const usedRules = new Set();
   for (const f of files) {
     const text = readFileSync(join(root, f.path), "utf-8");
     f.lineCount = text.length ? text.split("\n").length - (text.endsWith("\n") ? 1 : 0) : 0;
-    if (!symbols) continue;
-    const x = extract(f.language, text);
-    if (x.symbols.length) f.symbols = x.symbols;
-    if (x.triggers.length) f.triggers = x.triggers;
-    if (x.configKeys.length) f.configKeys = x.configKeys;
-    totals.symbols += x.symbols.length; totals.triggers += x.triggers.length; totals.configKeys += x.configKeys.length;
+    if (symbols) {
+      const x = extract(f.language, text);
+      if (x.symbols.length) f.symbols = x.symbols;
+      if (x.triggers.length) f.triggers = x.triggers;
+      if (x.configKeys.length) f.configKeys = x.configKeys;
+      totals.symbols += x.symbols.length; totals.triggers += x.triggers.length; totals.configKeys += x.configKeys.length;
+    }
+    if (compiled.rules.length) {
+      const hits = runChecks(compiled.rules, f.path, f.language, text, { hasEntry: !!(f.triggers && f.triggers.length) });
+      if (hits.length) {
+        f.checks = hits;
+        totals.checks += hits.length; totals.filesWithChecks += 1;
+        hits.forEach((h) => usedRules.add(h.rule));
+      }
+    }
   }
 
   // Renames since the last scanned commit.
@@ -642,11 +659,12 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
   const byLang = {};
   for (const f of files) byLang[f.language] = (byLang[f.language] || 0) + 1;
   return {
-    prepassVersion: PREPASS_VERSION, partial: only.length > 0, generatedAt: new Date().toISOString(), repo,
+    prepassVersion: PREPASS_VERSION, checksVersion: checks ? CHECKS_VERSION : null, partial: only.length > 0,
+    generatedAt: new Date().toISOString(), repo,
     stats: { files: files.length, lines: files.reduce((a, f) => a + f.lineCount, 0),
              uncommitted: files.filter((f) => f.uncommitted).length, byLanguage: byLang,
              excludedFolders: excludedFolders.size, excludedFiles: excludedFiles.length, gitignoredFiles, uncertain: uncertain.length, ...totals },
-    files, renames,
+    files, renames, checkRules: ruleTable(compiled.rules, usedRules),
     excluded: { folders: [...excludedFolders.values()].sort((a, b) => a.path.localeCompare(b.path)), files: excludedFiles },
     uncertain, warnings,
   };
@@ -657,7 +675,7 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isMain) {
   const argv = process.argv.slice(2);
-  const opts = { excludes: [], since: null, symbols: true, only: [] };
+  const opts = { excludes: [], since: null, symbols: true, only: [], checks: true, rules: [] };
   let repoDir = null, out = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -666,10 +684,12 @@ if (isMain) {
     else if (a === "--since") opts.since = argv[++i];
     else if (a === "--out") out = argv[++i];
     else if (a === "--no-symbols") opts.symbols = false;
+    else if (a === "--no-checks") opts.checks = false;
+    else if (a === "--rules") opts.rules = appRules(JSON.parse(readFileSync(argv[++i], "utf-8")));
     else if (!repoDir) repoDir = a;
   }
   if (!repoDir) {
-    process.stderr.write("usage: prepass.mjs <repo-folder> [--exclude pattern]... [--since commit] [--only path]... [--out file] [--no-symbols]\n");
+    process.stderr.write("usage: prepass.mjs <repo-folder> [--exclude pattern]... [--since commit] [--only path]... [--out file] [--no-symbols] [--rules file] [--no-checks]\n");
     process.exit(2);
   }
   try {
