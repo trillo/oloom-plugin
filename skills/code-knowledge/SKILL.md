@@ -1,6 +1,6 @@
 ---
 name: code-knowledge
-description: Build, update and use an application's code knowledge base in Oloom — how the application runs (deployables, request pipelines, connections), its data model, and an evolving inventory of its source code (files, methods, entry points, data lineage, conventions), owned by the user's organization. Use when the user asks to set up, bootstrap, build, scan, clean up or update the knowledge base for an application or its repositories, or says "Boot file for application <name> is ready", "bootstrap is ready" or "boot reviewed"; and, when the repository you are working in has a knowledge base, before searching files to find where something is done.
+description: Build, update and use an application's code knowledge base in Oloom — how the application runs (deployables, request pipelines, connections), its data model, and an evolving inventory of its source code (files, methods, entry points, data lineage, conventions) and the flow of each entry point to its data, owned by the user's organization. Use when the user asks to set up, bootstrap, build, scan, clean up, trace the flows of or update the knowledge base for an application or its repositories, or says "Boot file for application <name> is ready", "bootstrap is ready" or "boot reviewed"; and, when the repository you are working in has a knowledge base, before searching files to find where something is done.
 ---
 
 # Code knowledge
@@ -45,6 +45,7 @@ connected), say so and stop; don't improvise the procedure.
 | "build the data model", after Structure | `code-data-model` |
 | "scan <application>" / "scan <codebase>", "continue the scan", "rescan these files", after Data model | `code-inventory` |
 | "clean up the knowledge base", at the end of a pass | `code-cleanup` |
+| "trace the flows", "settle the leads", "follow the entry points", after Inventory | `code-flows` (each entry point from the edge to the data; settles leads, server rules raise findings) |
 
 `getCodeScanStatus({ application })` shows which passes have run (`passes`), the open questions and the
 budget; when the user just says "build the knowledge base", start at the first pass that hasn't run.
