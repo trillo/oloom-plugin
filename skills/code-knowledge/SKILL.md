@@ -43,9 +43,68 @@ connected), say so and stop; don't improvise the procedure.
 | "set up the knowledge base for <application>", "Boot file for application <name> is ready", "bootstrap is ready", "boot reviewed" | `code-boot` |
 | "run the census", "map the structure", after boot | `code-structure` (Census, then Structure with a short interview) |
 | "build the data model", after Structure | `code-data-model` |
-| "scan <application>" / "scan <codebase>", "continue the scan", "rescan these files", after Data model | `code-inventory` |
+| "scan <application>" / "scan <codebase>", "continue the scan", after Data model | `code-inventory` |
+| "update the knowledge base", "rescan", "this issue is fixed, check it", "the boot file changed" | plan the rescan first (below), then the skills it names |
 | "clean up the knowledge base", at the end of a pass | `code-cleanup` |
 | "trace the flows", "follow the entry points", "trace this thread", after Inventory | `code-flows` (each entry point through the code to its data: who can call it, who it acts as, decision points, issues at the fix location) |
+
+## Rescans: plan, show, then run
+
+Once a knowledge base exists, any further run is a rescan. Plan it before fetching a pass's skill; the plan
+decides which passes run and over which files and flows. Every step it skips is skipped for a stated reason.
+
+**1. Find what changed or what the user wants.**
+- **Change-driven** (no specific goal: "update the knowledge base", "rescan"):
+  - **Boot file:** compare the stored boot file (`getBootFile`) with the local one, section by section.
+    The first pass that reads a changed section is where the rescan starts. The passes before it are
+    skipped ("boot section X doesn't feed pass Y").
+    - Starting points, how they connect, exclusions, the folders found: Census and Structure.
+    - Data model files: Data model.
+    - Important areas and trust model: Flows. Inventory only if the change alters what a file's local issue
+      is.
+    - Notes and starting information: the first pass whose work they change.
+
+    A boot change that affects every file means rescanning all of them in that pass.
+  - **Code:** `listCodeChanges` / the pre-pass. Only changed, added, renamed and removed files go through
+    the inventory. The flows to re-trace are the stale ones (`getFlowWork({ scope: { stale: true } })`):
+    flows whose path holds a changed file.
+  - **Answers:** questions answered since the last run (`listOpenQuestions`, assumptions) re-open the flows
+    that asked them or that rest on them.
+  - **Corrections:** `listCodeCorrections({ application })` lists facts a flow found wrong that the
+    inventory or Structure still holds. Rescan those files or pipelines.
+- **Goal-driven** (the user names an outcome, such as "this issue is fixed, check it", "re-check the
+  findings in area X", "re-trace the flows that reach Y"): work out from the knowledge base which parts carry
+  the goal.
+  - **Findings:** `listCodeFindings` and `getCodeFlow` give the flows linked to a finding and the file
+    where its fix goes.
+  - **Inventory:** re-inventory only the files whose own facts the goal changes. For a fixed issue, that
+    is the fix file, when the issue was a local one.
+  - **Flows:** re-trace only the flows that reached it.
+
+  Unrelated changes, such as files added meanwhile, are left for a change-driven run. The plan names them
+  as skipped.
+
+**2. Check against the facts the knowledge base holds.**
+- Content hashes: a stored file's, and the hash a trace recorded for each file on its path.
+- `getFlowWork` re-trace work: `earlier.changedFiles`.
+
+A hash that didn't change means the part didn't change. A changed hash still needs judgment: a reformat or
+an unrelated method doesn't change a flow's decision points. Say why you keep or skip it.
+
+**3. Show the plan before running.** Before any pass runs, show the user:
+- the passes, with the files, pipelines and flows each one covers;
+- what is skipped, and why;
+- the estimated cost: files × typical tokens per file, flows × the earlier per-flow cost from
+  `getCodeScanStatus`.
+
+Run the plan once the user agrees. Then fetch each pass's skill and follow it in its scoped (rescan) mode.
+
+**4. Record it.**
+- Pass the plan's scope to the pass's procedure, so the run's report shows what it covered.
+- Record issues the code now fixes as `resolved` (with what fixes them) in the save of the file or the flow
+  that re-checked them, never by editing findings directly.
+- A re-trace gets the earlier trace's facts (decision points, issues, settled concerns, questions, the
+  files that changed), not its story. Write the story fresh from the code.
 
 `getCodeScanStatus({ application })` shows which passes have run (`passes`), the open questions and the
 budget; when the user just says "build the knowledge base", start at the first pass that hasn't run.
