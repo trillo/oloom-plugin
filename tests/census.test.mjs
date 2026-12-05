@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { census, loadPacks } from "../skills/code-knowledge/scripts/census.mjs";
+import { census, loadPacks, scopeExcludes } from "../skills/code-knowledge/scripts/census.mjs";
 
 function write(root, rel, text) {
   mkdirSync(join(root, rel, ".."), { recursive: true });
@@ -157,4 +157,21 @@ test("packs: every shipped pack parses and its patterns compile", () => {
     for (const s of Object.values(p.suspects || {})) for (const m of s) pats.push(m.pattern);
     for (const pat of pats) assert.doesNotThrow(() => new RegExp(pat.replace(/^\(\?i\)/, "")), `${f}: ${pat}`);
   }
+});
+
+test("census: an exclusion named for a codebase applies to that codebase only", () => {
+  const f = fixture();
+  const all = census([{ name: "shop-core", folder: f.lib }, { name: "shop-api", folder: f.app }]);
+  const files = (r) => Object.fromEntries(r.codebases.map((c) => [c.summary.name || c.name, c.summary.files]));
+  const before = files(all);
+  // "src/" for shop-core only: shop-api keeps its sources; README.md (no prefix) goes from every codebase
+  const r = census([{ name: "shop-core", folder: f.lib }, { name: "shop-api", folder: f.app }],
+                   { excludes: ["shop-core: src/", "README.md"] });
+  const after = files(r);
+  assert.equal(after["shop-core"], before["shop-core"] - 2, "shop-core loses its two source files");
+  assert.equal(after["shop-api"], before["shop-api"] - 1, "shop-api loses only its README");
+  // a prefix that names no codebase is not a scope: the whole text is the pattern, for every codebase
+  const pick = scopeExcludes(["other: x/", "shop-api:dist/", "logs/"], ["shop-core", "shop-api"]);
+  assert.deepEqual(pick("shop-core"), ["other: x/", "logs/"]);
+  assert.deepEqual(pick("shop-api"), ["other: x/", "logs/", "dist/"]);
 });

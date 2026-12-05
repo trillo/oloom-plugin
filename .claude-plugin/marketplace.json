@@ -10,7 +10,7 @@
       "name": "oloom",
       "source": "./",
       "description": "Oloom over the Trillo AOS MCP server (OAuth login): understand past coding-agent work, documents and dynamic skills.",
-      "version": "0.3.4"
+      "version": "0.3.5"
     }
   ]
 }

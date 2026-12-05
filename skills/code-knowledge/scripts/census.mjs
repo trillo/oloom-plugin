@@ -15,8 +15,10 @@
 // Packs are data: copy one to <work>/packs/<name>.json (or pass --packs <dir>) to add or override
 // patterns for an in-house framework; a local pack with the same name replaces the shipped one.
 //
-// Usage: node census.mjs <name>=<folder> [<name>=<folder>]... [--exclude <pattern>]...
+// Usage: node census.mjs <name>=<folder> [<name>=<folder>]... [--exclude [<name>:]<pattern>]...
 //                        [--packs <dir>]... [--out census.json]
+// An exclusion written "<name>: <pattern>" (the boot file's form) applies to that codebase only; a
+// plain pattern applies to every codebase.
 // Without --out the full result goes to stdout; with --out, stdout gets the summaries only. Each
 // codebase's `summary` is what saveCodeCensus takes; `detail` stays on the machine for the structure
 // pass to read.
@@ -256,9 +258,24 @@ function linkDependencies(results) {
   }
 }
 
+// "<name>: <pattern>" with <name> one of the codebases applies to that codebase only; anything else
+// (a plain pattern, or a prefix that names no codebase) applies to all of them.
+export function scopeExcludes(excludes, names) {
+  const known = new Set(names);
+  const all = [], by = new Map(names.map((n) => [n, []]));
+  for (const e of excludes) {
+    const k = e.indexOf(":");
+    const name = k > 0 ? e.slice(0, k).trim() : "";
+    if (known.has(name) && e.slice(k + 1).trim()) by.get(name).push(e.slice(k + 1).trim());
+    else all.push(e);
+  }
+  return (name) => [...all, ...(by.get(name) || [])];
+}
+
 export function census(codebases, { excludes = [], packDirs = [] } = {}) {
   const { packs, local } = loadPacks(packDirs);
-  const results = codebases.map(({ name, folder }) => censusOne(name, folder, { excludes, packs, local }));
+  const forCodebase = scopeExcludes(excludes, codebases.map((c) => c.name));
+  const results = codebases.map(({ name, folder }) => censusOne(name, folder, { excludes: forCodebase(name), packs, local }));
   linkDependencies(results);
   return { censusVersion: CENSUS_VERSION, generatedAt: new Date().toISOString(), packs: [...packs.keys()].filter((n) => n !== "_common"), codebases: results };
 }
@@ -279,7 +296,7 @@ if (isMain) {
     else { process.stderr.write(`unexpected argument ${a}\n`); process.exit(2); }
   }
   if (!codebases.length) {
-    process.stderr.write("usage: census.mjs <name>=<folder>... [--exclude pattern]... [--packs dir]... [--out census.json]\n");
+    process.stderr.write("usage: census.mjs <name>=<folder>... [--exclude [name:]pattern]... [--packs dir]... [--out census.json]\n");
     process.exit(2);
   }
   try {
