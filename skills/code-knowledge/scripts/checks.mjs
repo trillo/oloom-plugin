@@ -3,9 +3,9 @@
 // Each rule is a line pattern for a kind of code that needs a security answer: an outbound call whose URL
 // may come from the caller, a file path built from input, a redirect, a raw-HTML write, a deserializer, a
 // weak random, a header trusted for identity, a helper that switches tenant or identity, and so on. A hit is
-// not a finding: it is a question the inventory must answer for that file (an issue, a lead, or "safe"
-// with a reason). The server turns every hit left unanswered into a lead, so a file read in a hurry still
-// leaves a trace.
+// not a finding: it is a question the inventory must answer for that file (a local issue, "safe" with a
+// reason, or a note when the answer depends on the callers). The server warns about every hit left
+// unanswered.
 //
 // Two sources of rules:
 //   - CORE_RULES below: general, for any application (ids "core.*");
