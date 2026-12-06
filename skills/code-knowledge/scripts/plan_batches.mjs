@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.
 // plan_batches.mjs - turn a prepass.mjs manifest into what a scan needs. Node 18+, zero dependencies.
 //
 // Commands:

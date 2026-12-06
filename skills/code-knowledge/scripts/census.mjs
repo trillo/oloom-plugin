@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.
 // census.mjs - the census of an Oloom code knowledge base (doc 363 §4). No AI, no network.
 // Node 18+, zero dependencies (node:* only).
 //

@@ -3,6 +3,8 @@ name: design-doc
 description: Write a design document (or a write-up) of past work on a topic by joining Oloom's record of the work — the why, the alternatives tried, decisions, problems, open items — with the git history of the files that work changed, for the exact current mechanics. Use when the user asks for a design doc, a write-up, a history or "how does X work and why" for something already built with a coding agent.
 ---
 
+*© 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.*
+
 # Design doc
 
 The procedure for this skill lives in Oloom as the system skill `write-design-doc` — its

@@ -3,6 +3,8 @@ name: code-knowledge
 description: Build, update and use an application's code knowledge base in Oloom — how the application runs (deployables, request pipelines, connections), its data model, and an evolving inventory of its source code (files, methods, entry points, data lineage, conventions) and the flow of each entry point to its data, owned by the user's organization. Use when the user asks to set up, bootstrap, build, scan, clean up, trace the flows of or update the knowledge base for an application or its repositories, or says "Boot file for application <name> is ready", "bootstrap is ready" or "boot reviewed"; and, when the repository you are working in has a knowledge base, before searching files to find where something is done.
 ---
 
+*© 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.*
+
 # Code knowledge
 
 ## Using the knowledge base while coding
@@ -34,7 +36,7 @@ This session's id is `${CLAUDE_SESSION_ID}`. Pass it as `sessionId` wherever a p
 (`saveDocument`, `startCodePass`, `startCodeScan`): it links documents and runs to this session's work record.
 
 The procedures live in Oloom as system skills. Fetch the one for the step with
-`getSkill({ name, agentId })` and follow it exactly. Resolve `agentId` the way the `dynamic-skills` skill
+`getSkill({ name, agentId, sessionId: "${CLAUDE_SESSION_ID}" })` and follow it exactly. Resolve `agentId` the way the `dynamic-skills` skill
 does — this session's coding agent. If the call fails (not signed in, or the `oloom` MCP server isn't
 connected), say so and stop; don't improvise the procedure.
 

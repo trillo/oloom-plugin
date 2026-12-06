@@ -3,6 +3,8 @@ name: dynamic-skills
 description: Dynamic skills - reusable instructions (write a design doc, specs, architecture, the user's own procedures) stored in Oloom and fetched over MCP instead of installed locally. Use ONLY when the user explicitly asks - to list skills, to use a named skill ("use the write-design-doc skill"), or to create, change, turn off or delete a skill. Never on your own initiative.
 ---
 
+*© 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.*
+
 # Dynamic skills
 
 Dynamic skills work like local skills (a `SKILL.md`: name, description, markdown body), but

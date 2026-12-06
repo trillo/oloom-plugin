@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.
 // prepass.mjs - the mechanical pre-pass of an Oloom code inventory scan (no AI).
 // Node 18+, zero dependencies (node:* only).
 //

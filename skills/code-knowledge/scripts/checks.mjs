@@ -1,3 +1,4 @@
+// © 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.
 // checks.mjs - the security checklist of the pre-pass (no AI). Node 18+, zero dependencies.
 //
 // Each rule is a line pattern for a kind of code that needs a security answer: an outbound call whose URL

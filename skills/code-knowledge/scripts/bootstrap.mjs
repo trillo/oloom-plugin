@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.
 // bootstrap.mjs - read and check an Oloom bootstrap file (oloom_boot/oloom_bootstrap.md) locally.
 // Node 18+, zero dependencies (node:* only).
 //

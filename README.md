@@ -14,12 +14,13 @@ agent can:
 
 You don't change how you work. Skills are used only when you ask.
 
-The plugin registers one MCP server (**`oloom`**, on Trillo AOS) and ships eight skills:
+The plugin registers one MCP server (**`oloom`**, on Trillo AOS) and ships nine skills:
 `oloom-overview` (start here: status card + router), `dynamic-skills` (find, use, create and
 edit dynamic skills), `comprehension` (analyze past work), `design-doc` (a design document of past work: the
 Sidecar record joined to the git history of the files it changed), `docs` (save, find, read and update
 documents in Sidecar, and import existing markdown), `code-knowledge` (build an application's code
-knowledge base, starting from an `oloom_boot/` bootstrap file), `tracker` (your own Tracker: items,
+knowledge base, starting from an `oloom_boot/` bootstrap file), `activities` (work from a knowledge base,
+recorded: fixes, secure agent specs, modernization and integration plans), `tracker` (your own Tracker: items,
 what they wait on, decisions), and `journal` (optional: keep
 workflow / issues / rules as local files).
 
@@ -122,6 +123,9 @@ Tip: a Trillo Observability deployment can hand you a ready-to-paste command wit
 the Agent Keys → setup wizard renders this step with the MCP URL already filled in.
 
 ## Status
+
+v0.4.0: activities (fix security issues, secure agent access, modernize, plan an integration), recorded in
+Oloom; protected Oloom skills fetched with the session id; copyright and LICENSE.
 
 v0.3.9: the overview, README and manifests describe the Tracker and documents, so "show my tracker"
 is found from any session.
