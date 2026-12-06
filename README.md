@@ -7,17 +7,20 @@ agent can:
 - **Comprehend past work** — reconstruct what your coding agents have done, from telemetry
   (agents → topics → executions → scoped Q&A).
 - **Keep documents** — save, find and update designs, PRDs, specs and notes in Sidecar.
+- **Keep your Tracker** — your own items and decisions, kept by your coding agent with your OK: ask
+  "show my tracker" or "what should I work on?" in any session.
 - **Use dynamic skills** when you ask — reusable instructions (SKILL.md-style) stored in Sidecar
   and fetched over MCP: specs writing, architecture, design, an RBAC review, your own procedures.
 
 You don't change how you work. Skills are used only when you ask.
 
-The plugin registers one MCP server (**`oloom`**, on Trillo AOS) and ships seven skills:
+The plugin registers one MCP server (**`oloom`**, on Trillo AOS) and ships eight skills:
 `oloom-overview` (start here: status card + router), `dynamic-skills` (find, use, create and
 edit dynamic skills), `comprehension` (analyze past work), `design-doc` (a design document of past work: the
 Sidecar record joined to the git history of the files it changed), `docs` (save, find, read and update
 documents in Sidecar, and import existing markdown), `code-knowledge` (build an application's code
-knowledge base, starting from an `oloom_boot/` bootstrap file), and `journal` (optional: keep
+knowledge base, starting from an `oloom_boot/` bootstrap file), `tracker` (your own Tracker: items,
+what they wait on, decisions), and `journal` (optional: keep
 workflow / issues / rules as local files).
 
 ## Install
@@ -119,6 +122,9 @@ Tip: a Trillo Observability deployment can hand you a ready-to-paste command wit
 the Agent Keys → setup wizard renders this step with the MCP URL already filled in.
 
 ## Status
+
+v0.3.9: the overview, README and manifests describe the Tracker and documents, so "show my tracker"
+is found from any session.
 
 v0.3.0: code knowledge base, Oloom 2.0 passes: `census.mjs` (no AI) with framework packs as data
 (`skills/code-knowledge/packs/`: Spring, Express/NestJS, Django, FastAPI/Flask, Go, ASP.NET, Rails,
