@@ -47,6 +47,7 @@ connected), say so and stop; don't improvise the procedure.
 | "update the knowledge base", "rescan", "this issue is fixed, check it", "the boot file changed" | plan the rescan first (below), then the skills it names |
 | "clean up the knowledge base", at the end of a pass | `code-cleanup` |
 | "trace the flows", "follow the entry points", "trace this thread", after Inventory | `code-flows` (each entry point through the code to its data: who can call it, who it acts as, decision points, issues at the fix location) |
+| "review the findings", "security review", "prioritize the issues", "plan the fixes", after Flows | `code-security-review` (groups findings by root cause and pattern, sets levels with reach, suggests priorities for the user to decide, writes fix plans; no code changes) |
 
 ## Rescans: plan, show, then run
 
