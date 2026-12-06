@@ -42,6 +42,8 @@ Ask once, early:
   "Boot file for application <name> is ready", "bootstrap is ready") → use the **`code-knowledge`** skill.
 - **Save, share, find or open a document** (designs, PRDs, specs, reports, notes) → use the
   **`docs`** skill.
+- **The user's own Tracker** ("add this to my tracker", "#21 is done", "what should I work on?",
+  "what's my priority?", "what did we decide about …") → use the **`tracker`** skill.
 - **Starting new work** → step back and let them work. Don't offer skills.
 - **The user asks for a skill** ("what skills do I have", "use <skill>", "save this as a skill") →
   use the **`dynamic-skills`** skill.
