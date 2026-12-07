@@ -124,6 +124,9 @@ the Agent Keys → setup wizard renders this step with the MCP URL already fille
 
 ## Status
 
+v0.4.1: logging review: the log-call extractor (`logs.mjs`, `--log-wrapper` and `--audit-helper` in the pre-pass),
+log batches and the codebase-wide log report (`log_report.mjs`); the boot file's Logging section is parsed.
+
 v0.4.0: activities (fix security issues, secure agent access, modernize, plan an integration), recorded in
 Oloom; protected Oloom skills fetched with the session id; copyright and LICENSE.
 

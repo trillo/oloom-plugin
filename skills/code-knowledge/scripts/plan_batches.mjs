@@ -10,11 +10,15 @@
 //   plan <manifest.json> <startCodeScan-result.json> [--important <prefix-or-glob>]... [--out-dir dir]
 //         [--max-files 40] [--max-chars 60000]
 //       Writes one file per batch (batch-001.json, ...) with, for each file to read, the pre-pass facts
-//       (symbols, triggers, configuration keys) the agent starts from and the security checks it must
+//       (symbols, triggers, configuration keys, log calls and swallowed errors) the agent starts from and the security checks it must
 //       answer (each with the rule's title and question), and prints the plan.
 //       Order: important areas first, then entry points (files with triggers, controllers, handlers,
 //       listeners), services, data access and models, configuration, the rest; tests last. Within an
 //       order group files stay together by folder, so related files are read in the same batch.
+//   logs <manifest.json> [--out-dir dir] [--max-files 40] [--max-chars 60000] [--include-tests]
+//       The logging pass's add mode: one file per batch (logs-001.json, ...) with the files that have log calls
+//       or swallowed errors, each with its hash, symbols, log calls and swallowed errors, grouped by folder; tests
+//       are left out unless --include-tests. Prints the plan.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { patternToRegex } from "./prepass.mjs";
@@ -72,6 +76,22 @@ export function rank(f, important) {
   return 5;
 }
 
+export function planLogs(m, { maxFiles = 40, maxChars = 60000, includeTests = false } = {}) {
+  const files = m.files.filter((f) => ((f.logs || []).length || (f.swallowed || []).length) &&
+                                      (includeTests || !TEST.test(f.path)));
+  files.sort((a, b) => dirname(a.path).localeCompare(dirname(b.path)) || a.path.localeCompare(b.path));
+  const batches = [];
+  let cur = [], chars = 0;
+  for (const f of files) {
+    if (cur.length && (cur.length >= maxFiles || chars + (f.sizeBytes || 0) > maxChars)) {
+      batches.push(cur); cur = []; chars = 0;
+    }
+    cur.push(f); chars += f.sizeBytes || 0;
+  }
+  if (cur.length) batches.push(cur);
+  return batches;
+}
+
 export function plan(m, start, { important = [], maxFiles = 40, maxChars = 60000 } = {}) {
   const want = new Map((start.toScan || []).map((t) => (typeof t === "string" ? [t, "listed"] : [t.path, t.reason])));
   const res = important.map((p) => (/[*?]/.test(p) ? patternToRegex(p) : new RegExp("^" + p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\/?$/, "(/|$)"))));
@@ -115,6 +135,7 @@ if (isMain) {
           files: b.map((f) => ({ path: f.path, contentHash: f.contentHash, uncommitted: f.uncommitted, language: f.language,
             sizeBytes: f.sizeBytes, lineCount: f.lineCount, reason: f.reason, symbols: f.symbols || [],
             triggers: f.triggers || [], configKeys: f.configKeys || [],
+            logs: f.logs || [], swallowed: f.swallowed || [],
             checks: (f.checks || []).map((h) => ({ ...h, ...(rules.get(h.rule) || {}) })) })),
         }, null, 1) + "\n");
         return { batch: i + 1, file, files: b.length, chars: b.reduce((n, f) => n + (f.sizeBytes || 0), 0),
@@ -122,8 +143,25 @@ if (isMain) {
       });
       process.stdout.write(JSON.stringify({ scanId: s.scanId, toScan: (s.toScan || []).length, batches: summary,
         notInManifest: missing }, null, 2) + "\n");
+    } else if (cmd === "logs" && manifestPath) {
+      const m = load(manifestPath);
+      const batches = planLogs(m, { maxFiles: Number(a["max-files"]) || 40, maxChars: Number(a["max-chars"]) || 60000,
+                                    includeTests: !!a["include-tests"] });
+      const dir = resolve(a["out-dir"] || join(dirname(resolve(manifestPath)), "logs"));
+      mkdirSync(dir, { recursive: true });
+      const summary = batches.map((b, i) => {
+        const file = join(dir, `logs-${String(i + 1).padStart(3, "0")}.json`);
+        writeFileSync(file, JSON.stringify({
+          batch: i + 1, of: batches.length, headCommit: m.repo.headCommit,
+          files: b.map((f) => ({ path: f.path, contentHash: f.contentHash, language: f.language, lineCount: f.lineCount,
+            symbols: f.symbols || [], logs: f.logs || [], swallowed: f.swallowed || [] })),
+        }, null, 1) + "\n");
+        return { batch: i + 1, file, files: b.length, calls: b.reduce((n, f) => n + (f.logs || []).length, 0),
+                 swallowed: b.reduce((n, f) => n + (f.swallowed || []).length, 0) };
+      });
+      process.stdout.write(JSON.stringify({ files: batches.reduce((n, b) => n + b.length, 0), batches: summary }, null, 2) + "\n");
     } else {
-      process.stderr.write("usage: plan_batches.mjs start <manifest.json> | plan <manifest.json> <start-result.json> [--important p]... [--out-dir d]\n");
+      process.stderr.write("usage: plan_batches.mjs start <manifest.json> | plan <manifest.json> <start-result.json> [--important p]... [--out-dir d] | logs <manifest.json> [--out-dir d]\n");
       process.exit(2);
     }
   } catch (e) {

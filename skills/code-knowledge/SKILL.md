@@ -50,6 +50,7 @@ connected), say so and stop; don't improvise the procedure.
 | "clean up the knowledge base", at the end of a pass | `code-cleanup` |
 | "trace the flows", "follow the entry points", "trace this thread", after Inventory | `code-flows` (each entry point through the code to its data: who can call it, who it acts as, decision points, issues at the fix location) |
 | "review the findings", "security review", "prioritize the issues", "plan the fixes", after Flows | `code-security-review` (groups findings by root cause and pattern, sets levels with reach, suggests priorities for the user to decide, writes fix plans; no code changes) |
+| "check the logging", "audit coverage", "logging and audit", "is <application> logging what audit needs", after Flows | `code-logging` (audit coverage per flow, log-quality findings and groups, a proposed logging policy; on a knowledge base built before log facts it adds them first; no code changes) |
 
 ## Rescans: plan, show, then run
 
@@ -122,9 +123,17 @@ Scripts for these skills are local, in `scripts/` next to this file. Run them wi
   `packs/*.json`; a local pack in `oloom_boot/packs/` adds or overrides one;
 - `prepass.mjs`: the mechanical pre-pass of an inventory scan (no AI): the files to scan after the
   exclusion layers, content hashes, uncommitted flags, languages, regex symbols, framework-detected
-  triggers and configuration keys, the repository's URL, branch and HEAD, renames since a commit, and the
-  security checklist hits (`checks.mjs`: core rules plus the knowledge base's own, `--rules`);
+  triggers and configuration keys, the repository's URL, branch and HEAD, renames since a commit, the
+  security checklist hits (`checks.mjs`: core rules plus the knowledge base's own, `--rules`), and the log
+  calls and swallowed errors (`logs.mjs`; the codebase's wrappers and audit helpers with `--log-wrapper` and
+  `--audit-helper`);
+- `logs.mjs`: the log-call extractor: each call through a framework logger, a wrapper or an audit helper,
+  with its level, message template, argument expressions and whether it sits in an error handler, and each
+  caught error with no log and no rethrow;
+- `log_report.mjs`: the codebase-wide view of its log calls from a manifest (counts, and candidates the
+  logging pass judges across files, including arguments that name a sensitive value or log a whole object);
 - `checks.mjs`: the security checklist: line patterns for code that needs a security answer (outbound URLs,
   file paths, redirects, raw HTML, commands, deserializers, identity from the request, scope bypasses, guard
   defaults, token issue and lifecycle, weak random and crypto, secrets, logging of sensitive values);
-- `plan_batches.mjs`: the startCodeScan inputs from a manifest, and the ordered batches to read.
+- `plan_batches.mjs`: the startCodeScan inputs from a manifest, the ordered batches to read, and (`logs`) the
+  batches of files with log calls for the logging pass's add mode.

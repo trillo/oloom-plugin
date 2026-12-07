@@ -123,6 +123,7 @@ export function parseBootstrap(text) {
     domainPacks: (sections["domain packs"] || []).flatMap((l) => l.split(/[,\s]+/))
       .map((s) => s.trim().toLowerCase()).filter(Boolean),
     notes: (sections["notes"] || []).join("\n"),
+    logging: (sections["logging"] || []).join("\n"),
   };
 }
 
