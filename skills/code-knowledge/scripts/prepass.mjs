@@ -40,7 +40,7 @@ import { execFileSync } from "node:child_process";
 import { join, resolve, extname, basename } from "node:path";
 import { createHash } from "node:crypto";
 import { normalizeRepoUrl } from "./bootstrap.mjs";
-import { CORE_RULES, CHECKS_VERSION, compileRules, runChecks, ruleTable, appRules } from "./checks.mjs";
+import { CORE_RULES, CHECKS_VERSION, compileRules, runChecks, ruleTable, appRules, withLogNames } from "./checks.mjs";
 import { LOGS_VERSION, extractLogs } from "./logs.mjs";
 
 export const PREPASS_VERSION = "prepass@0.3";
@@ -618,7 +618,8 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
 
   // Lines, symbols, triggers, configuration keys.
   const totals = { symbols: 0, triggers: 0, configKeys: 0, checks: 0, filesWithChecks: 0, logs: 0, filesWithLogs: 0, swallowed: 0 };
-  const compiled = checks ? compileRules([...CORE_RULES, ...checkRuleList]) : { rules: [], errors: [] };
+  const compiled = checks ? compileRules(withLogNames([...CORE_RULES, ...checkRuleList], [...logWrappers, ...auditHelpers, ...logReceivers]))
+    : { rules: [], errors: [] };
   for (const e of compiled.errors) warnings.push(`check ${e}`);
   const usedRules = new Set();
   for (const f of files) {

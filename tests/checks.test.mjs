@@ -2,7 +2,7 @@
 // Run: node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CORE_RULES, compileRules, runChecks, ruleTable, appRules, MAX_LINES_PER_RULE } from "../skills/code-knowledge/scripts/checks.mjs";
+import { CORE_RULES, compileRules, runChecks, ruleTable, appRules, MAX_LINES_PER_RULE, withLogNames } from "../skills/code-knowledge/scripts/checks.mjs";
 import { startInputs } from "../skills/code-knowledge/scripts/plan_batches.mjs";
 
 const core = compileRules(CORE_RULES);
@@ -97,4 +97,13 @@ test("startCodeScan inputs carry each file's checks and the rule table", () => {
   assert.deepEqual(s.manifest[0].checks, [{ rule: "core.redirect", lines: [3] }]);
   assert.ok(!("checks" in s.manifest[1]));
   assert.equal(s.checkRules[0].id, "core.redirect");
+});
+
+test("the sensitive-log check also covers the codebase's own logging names", () => {
+  const src = 'class A {\n  void f() {\n    Audit.save("reset", "token=" + token);\n    AppLog.warn("password " + p);\n  }\n}\n';
+  const hits = (rules) => runChecks(compileRules(rules).rules, "src/A.java", "java", src)
+    .filter((h) => h.rule === "core.sensitive-log").flatMap((h) => h.lines);
+  assert.deepEqual(hits(CORE_RULES), [4], "a name with log in it is found without the setup");
+  assert.deepEqual(hits(withLogNames(CORE_RULES, ["Audit", "bad name", "AppLog"])), [3, 4]);
+  assert.equal(withLogNames(CORE_RULES, []), CORE_RULES);
 });

@@ -18,7 +18,7 @@
 
 import { patternToRegex } from "./prepass.mjs";
 
-export const CHECKS_VERSION = "checks@0.1";
+export const CHECKS_VERSION = "checks@0.2";
 export const MAX_LINES_PER_RULE = 5;
 
 const CODE = new Set(["java", "kotlin", "scala", "groovy", "python", "javascript", "typescript", "go", "ruby", "php",
@@ -149,7 +149,7 @@ export const CORE_RULES = [
     flags: "i", langs: "any" },
   { id: "core.sensitive-log", category: "data-exposure", title: "Possibly sensitive value logged or returned",
     ask: "Does this log line or response carry a password, token, key, cookie, authorization header or a whole user or request object?",
-    pattern: r`(log|logger|LOG|LOGGER|LogApi|logging|console|print|println|printf|puts|Debug|Trace)\w*\.?\w*\([^\n]*\b(password|passwd|secret|token|api_?key|authorization|cookie|credential|private_?key|ssn|card_?number|cvv|otp)\b`,
+    pattern: r`(log|logger|LOG|LOGGER|logging|console|print|println|printf|puts|Debug|Trace)\w*\.?\w*\([^\n]*\b(password|passwd|secret|token|api_?key|authorization|cookie|credential|private_?key|ssn|card_?number|cvv|otp)\b`,
     flags: "i", langs: "code" },
   { id: "core.debug-config", category: "config", title: "Debug or management exposure setting",
     ask: "Is this on in production? Debug pages, stack traces in responses and open management endpoints expose internals.",
@@ -164,6 +164,19 @@ function langOk(rule, lang) {
   if (l === "any") return CODE.has(lang) || CONFIG.has(lang);
   if (Array.isArray(l)) return l.includes(lang);
   return (LANG_GROUPS[l] || CODE).has(lang);
+}
+
+const SENSITIVE_LOG = "core.sensitive-log";
+
+/** The rules with the codebase's own logging names (wrappers, audit helpers, logger objects from the logging
+ * setup) added to the sensitive-log check, so a secret logged through `AppLog.warn(...)` is found whatever the
+ * wrapper is called. Names that aren't plain identifiers are ignored. */
+export function withLogNames(rules, names = []) {
+  const ok = [...new Set((names || []).filter((n) => /^[A-Za-z_$][\w$]*$/.test(String(n || ""))))];
+  if (!ok.length) return rules;
+  const alt = ok.map((n) => n.replace(/\$/g, "\\$")).join("|");
+  return rules.map((rule) => rule.id !== SENSITIVE_LOG ? rule
+    : { ...rule, pattern: rule.pattern.replace("(log|", "(" + alt + "|log|") });
 }
 
 /** Compile rules once; a rule whose pattern doesn't compile is reported, not fatal. */

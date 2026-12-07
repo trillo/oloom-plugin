@@ -124,6 +124,9 @@ the Agent Keys → setup wizard renders this step with the MCP URL already fille
 
 ## Status
 
+v0.4.3: the security checklist's check for secrets in log calls also covers the codebase's own logging names
+(the --log-wrapper, --audit-helper and --log-receiver names given to the pre-pass).
+
 v0.4.2: the log-call extractor also finds loggers named for their purpose (`_auditLogger`, `AUDIT_LOG`) and the
 objects a logging lane names (`--log-receiver`), reads a level passed as a later argument (`WARN_INT`), and no
 longer matches inside a word; `log_facts_file.mjs` builds the file a logging pass uploads instead of sending log
