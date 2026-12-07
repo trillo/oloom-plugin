@@ -79,14 +79,14 @@ test("parses the bootstrap sections", () => {
   const b = parseBootstrap("## Organization\n> help\nOrganization: Acme\n\n## Application\nName: Shop\nDescription (one or two lines): Sells\n\n" +
     "## Starting points\n> help\n- ~/w/api (main: com.acme.Api)\n-\n\n## How they connect (rough)\nThe gateway forwards HTTP to api.\n\n" +
     "## Found by the agent\n- ~/w: core, util — libraries used by api (pom.xml)\n\n## Domain packs (optional)\n- payments, network\n" +
-    "\n## Logging (optional)\n> help\nOperational logs go through LogApi.\nAudit records of business events through Audit.\n");
+    "\n## Logging (optional)\n> help\nOperational logs go through AppLog.\nAudit records of business events through Audit.\n");
   assert.equal(b.organization, "Acme");
   assert.deepEqual(b.application, { name: "Shop", description: "Sells" });
   assert.deepEqual(b.startingPoints, ["~/w/api (main: com.acme.Api)"]);
   assert.equal(b.howTheyConnect, "The gateway forwards HTTP to api.");
   assert.deepEqual(b.foundByAgent, ["~/w: core, util — libraries used by api (pom.xml)"]);
   assert.deepEqual(b.domainPacks, ["payments", "network"]);
-  assert.equal(b.logging, "Operational logs go through LogApi.\nAudit records of business events through Audit.");
+  assert.equal(b.logging, "Operational logs go through AppLog.\nAudit records of business events through Audit.");
 });
 
 test("gitignore-style patterns", () => {

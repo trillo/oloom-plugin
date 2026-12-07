@@ -12,13 +12,13 @@ class OrderService {
     try {
       repo.save(o);
     } catch (DataException e) {
-      LogApi.error("Order save failed: " + o.getId() + " token=" + session.getToken(), e);
+      AppLog.error("Order save failed: " + o.getId() + " token=" + session.getToken(), e);
       throw e;
     } catch (Exception e) {
     }
-    // LogApi.info("commented out " + o);
+    // AppLog.info("commented out " + o);
     String s = "log.info(not a call)";
-    LogApi
+    AppLog
         .warn("multi line " + o.getId());
     Audit.info("order.saved", o.getId(), user);
   }
@@ -29,7 +29,7 @@ class OrderService {
 `;
 
 test("java: framework logger, wrapper and audit helper; templates and arguments", () => {
-  const { logs } = extractLogs("java", JAVA, { wrappers: ["LogApi"], auditHelpers: ["Audit"] });
+  const { logs } = extractLogs("java", JAVA, { wrappers: ["AppLog"], auditHelpers: ["Audit"] });
   assert.deepEqual(logs.map((l) => [l.line, l.via, l.level]), [
     [5, "logger", "info"], [9, "wrapper", "error"], [15, "wrapper", "warn"], [17, "audit", "audit"]]);
   const [info, err, multi, audit] = logs;
@@ -46,7 +46,7 @@ test("java: framework logger, wrapper and audit helper; templates and arguments"
 });
 
 test("java: swallowed errors are handlers with no log and no rethrow", () => {
-  const { swallowed } = extractLogs("java", JAVA, { wrappers: ["LogApi"] });
+  const { swallowed } = extractLogs("java", JAVA, { wrappers: ["AppLog"] });
   assert.deepEqual(swallowed.map((s) => [s.line, s.empty, s.returns]), [[11, true, false], [20, false, true]]);
 });
 
@@ -137,7 +137,7 @@ test("log_report: counts and the cross-file candidates", async () => {
   const { report, norm } = await import("../skills/code-knowledge/scripts/log_report.mjs");
   const call = (line, level, template, extra = {}) => ({ line, via: "wrapper", level, template, form: "literal",
                                                           args: [], inHandler: false, ...extra });
-  const m = { logging: { wrappers: ["LogApi"] }, files: [
+  const m = { logging: { wrappers: ["AppLog"] }, files: [
     { path: "src/a/A.java", logs: [call(1, "error", "Failed to load user {}", { args: ["id"] }),
                                    call(2, "info", "failed to load user {}", { inHandler: true }),
                                    call(3, "warn", "refused"), call(4, "info", "token {}", { args: ["user.getToken()"] })],
@@ -170,7 +170,7 @@ test("logs@0.2: loggers named for their purpose, lane receivers, a level passed 
   const src = [
     "class X {",
     "  void a() {",
-    "    _auditLog.info(json); auditLogger.warn(\"x\"); AUDIT_LOG.error(\"y\");",
+    "    _securityLog.info(json); auditLogger.warn(\"x\"); AUDIT_LOG.error(\"y\");",
     "    catalog.info(\"no\"); dialog.warn(\"no\");",
     "    _log.log(null, _className, LocationAwareLogger.WARN_INT, \"failed: \" + e.getMessage(), null, e);",
     "    myAudit.info(\"lane\");",
@@ -178,7 +178,7 @@ test("logs@0.2: loggers named for their purpose, lane receivers, a level passed 
     "}"].join("\n");
   const { logs } = extractLogs("java", src, { receivers: ["myAudit"] });
   assert.deepEqual(logs.map((l) => [l.receiver, l.level]), [
-    ["_auditLog", "info"], ["auditLogger", "warn"], ["AUDIT_LOG", "error"], ["_log", "warn"], ["myAudit", "info"]]);
+    ["_securityLog", "info"], ["auditLogger", "warn"], ["AUDIT_LOG", "error"], ["_log", "warn"], ["myAudit", "info"]]);
   assert.equal(logs[3].template, "failed: {}");
   assert.equal(extractLogs("java", src).logs.length, 4, "myAudit only with the lane's receiver");
 });

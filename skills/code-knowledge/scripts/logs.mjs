@@ -216,7 +216,7 @@ export function extractLogs(lang, text, { wrappers = [], auditHelpers = [], rece
   let m;
   while ((m = CALL.exec(text))) {
     // A match that starts in a comment or string, or isn't a logger, may still hide a call further on
-    // ("... safety net.\n LogApi.warn(" matches from "net"): retry from the next character.
+    // ("... net.\n Log.warn(" matches from "net"): retry from the next character.
     if (mask[m.index]) { CALL.lastIndex = m.index + 1; continue; }
     const receiver = m[1], method = m[2];
     const via = receiverKind(receiver, method, lang, wrappers, auditHelpers, receivers);

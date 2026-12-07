@@ -21,7 +21,7 @@
 //   - log calls and swallowed errors (logs.mjs), each with its enclosing symbol: level, how it logs
 //     (logger, wrapper, audit), message template and arguments, whether it sits in an error handler;
 //     wrappers and audit helpers from --log-wrapper / --audit-helper (the knowledge base's logging setup), and
-//     logger objects the logging lanes name from --log-receiver (a field like _auditLog);
+//     logger objects the logging lanes name from --log-receiver (a field like _auditLogger);
 //   - the security checklist (checks.mjs): per file, the rules whose pattern a line matches
 //     (`checks: [{ rule, lines }]`), and `checkRules`, the table of the rules that hit; core rules plus the
 //     knowledge base's own (--rules <listCodeCheckRules result>);
