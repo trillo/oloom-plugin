@@ -165,3 +165,20 @@ test("log_report: counts and the cross-file candidates", async () => {
   assert.deepEqual(r2.objectArgs.sites, [{ site: "src/B.java:1", arg: "request" }]);
   assert.equal(r2.sensitiveArgs.count, 1);
 });
+
+test("logs@0.2: loggers named for their purpose, lane receivers, a level passed as a later argument, no match inside a word", () => {
+  const src = [
+    "class X {",
+    "  void a() {",
+    "    _auditLog.info(json); auditLogger.warn(\"x\"); AUDIT_LOG.error(\"y\");",
+    "    catalog.info(\"no\"); dialog.warn(\"no\");",
+    "    _log.log(null, _className, LocationAwareLogger.WARN_INT, \"failed: \" + e.getMessage(), null, e);",
+    "    myAudit.info(\"lane\");",
+    "  }",
+    "}"].join("\n");
+  const { logs } = extractLogs("java", src, { receivers: ["myAudit"] });
+  assert.deepEqual(logs.map((l) => [l.receiver, l.level]), [
+    ["_auditLog", "info"], ["auditLogger", "warn"], ["AUDIT_LOG", "error"], ["_log", "warn"], ["myAudit", "info"]]);
+  assert.equal(logs[3].template, "failed: {}");
+  assert.equal(extractLogs("java", src).logs.length, 4, "myAudit only with the lane's receiver");
+});

@@ -20,7 +20,8 @@
 //   - with --since <commit>: renames between that commit and HEAD;
 //   - log calls and swallowed errors (logs.mjs), each with its enclosing symbol: level, how it logs
 //     (logger, wrapper, audit), message template and arguments, whether it sits in an error handler;
-//     wrappers and audit helpers from --log-wrapper / --audit-helper (the knowledge base's logging setup);
+//     wrappers and audit helpers from --log-wrapper / --audit-helper (the knowledge base's logging setup), and
+//     logger objects the logging lanes name from --log-receiver (a field like _auditLog);
 //   - the security checklist (checks.mjs): per file, the rules whose pattern a line matches
 //     (`checks: [{ rule, lines }]`), and `checkRules`, the table of the rules that hit; core rules plus the
 //     knowledge base's own (--rules <listCodeCheckRules result>);
@@ -31,7 +32,7 @@
 // Usage: node prepass.mjs <repo-folder> [--exclude <pattern>]... [--since <commit>]
 //                         [--only <path or pattern>]... [--out manifest.json] [--no-symbols]
 //                         [--rules app-rules.json] [--no-checks] [--no-logs]
-//                         [--log-wrapper Name]... [--audit-helper Name]...
+//                         [--log-wrapper Name]... [--audit-helper Name]... [--log-receiver Name]...
 // --only lists just the chosen files, for an on-demand scan (startCodeScan scanType "on-demand").
 // Without --out the manifest goes to stdout; with --out, stdout gets a short summary.
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, openSync, readSync, closeSync, realpathSync } from "node:fs";
@@ -488,7 +489,7 @@ export function extract(lang, text) {
 // --- manifest ------------------------------------------------------------------------------------
 
 export function prepass(repoDir, { excludes = [], since = null, symbols = true, only = [], checks = true, rules: checkRuleList = [],
-                                   logs = true, logWrappers = [], auditHelpers = [] } = {}) {
+                                   logs = true, logWrappers = [], auditHelpers = [], logReceivers = [] } = {}) {
   const root = resolve(repoDir);
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`${root} is not a folder`);
   const isGit = (git(root, ["rev-parse", "--is-inside-work-tree"]) || "").trim() === "true";
@@ -633,7 +634,7 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
       totals.symbols += x.symbols.length; totals.triggers += x.triggers.length; totals.configKeys += x.configKeys.length;
     }
     if (logs) {
-      const lg = extractLogs(f.language, text, { wrappers: logWrappers, auditHelpers });
+      const lg = extractLogs(f.language, text, { wrappers: logWrappers, auditHelpers, receivers: logReceivers });
       if (lg.logs.length) {
         f.logs = lg.logs.map((l) => ({ ...l, symbol: enclosing(fileSymbols, l.line) }));
         totals.logs += lg.logs.length; totals.filesWithLogs += 1;
@@ -680,7 +681,7 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
   for (const f of files) byLang[f.language] = (byLang[f.language] || 0) + 1;
   return {
     prepassVersion: PREPASS_VERSION, checksVersion: checks ? CHECKS_VERSION : null, logsVersion: logs ? LOGS_VERSION : null,
-    logging: logs ? { wrappers: logWrappers, auditHelpers } : null, partial: only.length > 0,
+    logging: logs ? { wrappers: logWrappers, auditHelpers, receivers: logReceivers } : null, partial: only.length > 0,
     generatedAt: new Date().toISOString(), repo,
     stats: { files: files.length, lines: files.reduce((a, f) => a + f.lineCount, 0),
              uncommitted: files.filter((f) => f.uncommitted).length, byLanguage: byLang,
@@ -696,7 +697,7 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isMain) {
   const argv = process.argv.slice(2);
-  const opts = { excludes: [], since: null, symbols: true, only: [], checks: true, rules: [], logs: true, logWrappers: [], auditHelpers: [] };
+  const opts = { excludes: [], since: null, symbols: true, only: [], checks: true, rules: [], logs: true, logWrappers: [], auditHelpers: [], logReceivers: [] };
   let repoDir = null, out = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -708,12 +709,13 @@ if (isMain) {
     else if (a === "--no-checks") opts.checks = false;
     else if (a === "--no-logs") opts.logs = false;
     else if (a === "--log-wrapper") opts.logWrappers.push(argv[++i]);
+    else if (a === "--log-receiver") opts.logReceivers.push(argv[++i]);
     else if (a === "--audit-helper") opts.auditHelpers.push(argv[++i]);
     else if (a === "--rules") opts.rules = appRules(JSON.parse(readFileSync(argv[++i], "utf-8")));
     else if (!repoDir) repoDir = a;
   }
   if (!repoDir) {
-    process.stderr.write("usage: prepass.mjs <repo-folder> [--exclude pattern]... [--since commit] [--only path]... [--out file] [--no-symbols] [--rules file] [--no-checks] [--no-logs] [--log-wrapper Name]... [--audit-helper Name]...\n");
+    process.stderr.write("usage: prepass.mjs <repo-folder> [--exclude pattern]... [--since commit] [--only path]... [--out file] [--no-symbols] [--rules file] [--no-checks] [--no-logs] [--log-wrapper Name]... [--audit-helper Name]... [--log-receiver Name]...\n");
     process.exit(2);
   }
   try {

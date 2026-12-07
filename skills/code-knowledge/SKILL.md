@@ -126,10 +126,12 @@ Scripts for these skills are local, in `scripts/` next to this file. Run them wi
   triggers and configuration keys, the repository's URL, branch and HEAD, renames since a commit, the
   security checklist hits (`checks.mjs`: core rules plus the knowledge base's own, `--rules`), and the log
   calls and swallowed errors (`logs.mjs`; the codebase's wrappers and audit helpers with `--log-wrapper` and
-  `--audit-helper`);
+  `--audit-helper`, and the logger objects its logging lanes name with `--log-receiver`);
 - `logs.mjs`: the log-call extractor: each call through a framework logger, a wrapper or an audit helper,
   with its level, message template, argument expressions and whether it sits in an error handler, and each
   caught error with no log and no rethrow;
+- `log_facts_file.mjs`: the log facts of a batch of files as one file to upload (the pre-pass calls joined with
+  the judgments per symbol), so large files' facts never pass through the conversation;
 - `log_report.mjs`: the codebase-wide view of its log calls from a manifest (counts, and candidates the
   logging pass judges across files, including arguments that name a sensitive value or log a whole object);
 - `checks.mjs`: the security checklist: line patterns for code that needs a security answer (outbound URLs,

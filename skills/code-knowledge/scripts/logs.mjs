@@ -9,13 +9,14 @@
 //     interpolated), the other arguments as expressions, and whether the call sits in an error handler;
 //   - swallowed errors: error handlers (catch, except, Go `if err != nil`) with no log call and no
 //     rethrow, with whether the body is empty and whether it returns.
-// Wrappers and audit helpers come from the knowledge base's logging setup (structure pass); without them
-// only the usual logger names are recognized.
+// Wrappers and audit helpers come from the knowledge base's logging setup (structure pass), and extra logger
+// receivers from its logging lanes (the objects a lane names); without them the usual logger names are recognized,
+// including a logger field named for its purpose (auditLog, _securityLogger, AUDIT_LOG).
 //
 // The model judges what this can't: whether a message matches its code path, whether a level fits,
 // whether an argument is sensitive, which audit event a call records.
 
-export const LOGS_VERSION = "logs@0.1";
+export const LOGS_VERSION = "logs@0.2";
 
 const LEVELS = {
   trace: "trace", finest: "trace", finer: "trace", debug: "debug", fine: "debug", verbose: "debug",
@@ -34,8 +35,13 @@ const RECEIVERS = {
   go: /^(?:log|logger|slog|l|zlog|zerolog\.Ctx\(\w+\)|zap\.L\(\)|zap\.S\(\)|s\.logger|h\.logger)$/,
 };
 RECEIVERS.typescript = RECEIVERS.javascript;
+// A logger named for its purpose, in Java and Python: a word ending in Log or Logger at a word boundary
+// (auditLog, _securityLogger, AUDIT_LOG, audit_logger). "catalog" or "dialog" don't match.
+const NAMED_LOGGER = /^_?(?:[a-z][a-zA-Z0-9]*(?:Log|Logger)|[A-Z][A-Z0-9_]*_(?:LOG|LOGGER)|[a-z][a-z0-9_]*_(?:log|logger))$/;
+// A level given as an argument: Level.WARNING, logging.ERROR, WARN_INT, LocationAwareLogger.WARN_INT, Level.SEVERE.
+const LEVEL_ARG = /^(?:[A-Za-z_][\w]*\.)*(TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL|SEVERE|FATAL)(?:_INT|_LEVEL)?$/;
 
-const CALL = /([A-Za-z_$][\w$]*(?:\(\w*\))?(?:\s*\.\s*[A-Za-z_$][\w$]*(?:\(\w*\))?)*)\s*\.\s*([A-Za-z]+)\s*\(/g;
+const CALL = /(?<![\w$.])([A-Za-z_$][\w$]*(?:\(\w*\))?(?:\s*\.\s*[A-Za-z_$][\w$]*(?:\(\w*\))?)*)\s*\.\s*([A-Za-z]+)\s*\(/g;
 
 function lineIndex(text) {
   const starts = [0];
@@ -138,14 +144,17 @@ export function messageOf(arg) {
   return { template: null, form: "expression" };
 }
 
-function receiverKind(receiver, method, lang, wrappers, auditHelpers) {
+function receiverKind(receiver, method, lang, wrappers, auditHelpers, receivers = []) {
   const r = receiver.replace(/\s+/g, "");
   const last = r.split(".").pop();
   const hit = (list) => list.some((w) => w === r || w === last || r.endsWith("." + w));
   if (hit(auditHelpers)) return "audit";
   if (hit(wrappers)) return LEVELS[method.toLowerCase()] ? "wrapper" : null;
+  if (!LEVELS[method.toLowerCase()]) return null;
+  if (hit(receivers)) return "logger";
+  if ((lang === "java" || lang === "python") && NAMED_LOGGER.test(last)) return "logger";
   const re = RECEIVERS[lang];
-  if (!re || !LEVELS[method.toLowerCase()]) return null;
+  if (!re) return null;
   if (lang === "javascript" || lang === "typescript") {
     if (!(re.test(r) || re.test(last))) return null;
   } else if (!(re.test(r) || re.test(last))) return null;
@@ -196,8 +205,8 @@ function handlers(text, lang, lines, ln) {
 const RETHROW = { python: /\braise\b/, go: /\breturn\b[^\n]*\berr\b|\bpanic\(|\bt\.Fatal|\bos\.Exit\(/ };
 const DEFAULT_RETHROW = /\bthrow\b|\breject\(|\bnext\(\s*\w+\s*\)|\bcallback\(\s*\w+\s*\)|\bcb\(\s*\w+\s*\)/;
 
-export function extractLogs(lang, text, { wrappers = [], auditHelpers = [], maxTemplate = 200, maxArg = 80 } = {}) {
-  if (!RECEIVERS[lang] && !wrappers.length && !auditHelpers.length) return { logs: [], swallowed: [] };
+export function extractLogs(lang, text, { wrappers = [], auditHelpers = [], receivers = [], maxTemplate = 200, maxArg = 80 } = {}) {
+  if (!RECEIVERS[lang] && !wrappers.length && !auditHelpers.length && !receivers.length) return { logs: [], swallowed: [] };
   const lines = text.split("\n");
   const ln = lineIndex(text);
   const mask = maskOf(text, lang);
@@ -210,15 +219,20 @@ export function extractLogs(lang, text, { wrappers = [], auditHelpers = [], maxT
     // ("... safety net.\n LogApi.warn(" matches from "net"): retry from the next character.
     if (mask[m.index]) { CALL.lastIndex = m.index + 1; continue; }
     const receiver = m[1], method = m[2];
-    const via = receiverKind(receiver, method, lang, wrappers, auditHelpers);
+    const via = receiverKind(receiver, method, lang, wrappers, auditHelpers, receivers);
     if (!via) { CALL.lastIndex = m.index + 1; continue; }
     const open = m.index + m[0].length - 1;
     const { args, close } = callArgs(text, open);
     let level = LEVELS[method.toLowerCase()] || (via === "audit" ? "audit" : "info");
     let rest = args;
-    if (method.toLowerCase() === "log" && via !== "audit" && args[0] && /(?:Level\.|logging\.)?(TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL|SEVERE)\b/.test(args[0])) {
-      level = LEVELS[args[0].match(/(TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL|SEVERE)/)[1].toLowerCase()];
-      rest = args.slice(1);
+    // log(level, message, ...): the level may be any argument before the message (log(null, cls, WARN_INT, msg)).
+    if (method.toLowerCase() === "log" && via !== "audit") {
+      const at = args.findIndex((a) => LEVEL_ARG.test(String(a || "").replace(/\s+/g, "")));
+      if (at >= 0 && at < 4) {
+        const name = String(args[at]).replace(/\s+/g, "").match(LEVEL_ARG)[1].toLowerCase();
+        level = LEVELS[name] || (name === "fatal" ? "error" : level);
+        rest = args.slice(at + 1);
+      }
     }
     // An audit helper's arguments are the record's fields (actor, action, target, outcome), not a message.
     if (via === "audit") level = "audit";
