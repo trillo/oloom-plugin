@@ -116,6 +116,10 @@ Run the plan once the user agrees. Then fetch each pass's skill and follow it in
 `getCodeScanStatus({ application })` shows which passes have run (`passes`), the open questions and the
 budget; when the user just says "build the knowledge base", start at the first pass that hasn't run.
 
+**Build report** ("show the build report for <name>"): from `getCodeScanStatus`, in a few lines: the passes
+run and the next one, open and blocking questions, and the cost. Give one total: `budget.spent` (and the budget's
+total, if set) when `budget.measured` is true; otherwise say "cost not measured (no telemetry)". No cost per pass.
+
 Scripts for these skills are local, in `scripts/` next to this file. Run them with `node`:
 - `bootstrap.mjs`: reads and checks `oloom_boot/oloom_bootstrap.md` (starting points and the folders the
   agent found, as local folders, including an application's folder inside a monorepo), writes the
