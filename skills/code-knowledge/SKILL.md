@@ -51,7 +51,7 @@ connected), say so and stop; don't improvise the procedure.
 | "trace the flows", "follow the entry points", "trace this thread", after Inventory | `code-flows` (each entry point through the code to its data: who can call it, who it acts as, decision points, issues at the fix location) |
 | "review the findings", "security review", "prioritize the issues", "plan the fixes", after Flows | `code-security-review` (groups findings by root cause and pattern, sets levels with reach, suggests priorities for the user to decide, writes fix plans; no code changes) |
 | "check the logging", "audit coverage", "logging and audit", "is <application> logging what audit needs", after Flows | `code-logging` (audit coverage per flow, log-quality findings and groups, a proposed logging policy; on a knowledge base built before log facts it adds them first; no code changes) |
-| "draw the diagram for flow <route> in <application>", "draw the services diagram for <application>", "redraw the diagram" | `code-diagrams` (one diagram on request, for a person, saved on the flow's or the App services page) |
+| "draw the diagram for flow <route> in <application>", "draw the services diagram for <application>", "draw ER diagram <id> for <application>", "an ER diagram of <classes>", "redraw the diagram" | `code-diagrams` (one diagram on request, for a person, saved on the flow's, the App services or the ER diagrams page) |
 | "write the services overview for <application>", "rewrite the services overview" | `code-structure`, its section "Adding or rewriting the services overview" |
 | "write the flow summaries", "add summaries to the flows" | `code-flows`, its section "Adding summaries to flows already traced" |
 
