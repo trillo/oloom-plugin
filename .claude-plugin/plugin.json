@@ -1,6 +1,6 @@
 {
   "name": "oloom",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "description": "Oloom, the knowledge layer over your coding agents' work (Trillo AOS): understand past work from telemetry, keep documents and your Tracker in Oloom, build code knowledge bases, and use dynamic skills — without changing how you work.",
   "author": {
     "name": "Trillo Inc",

@@ -1,6 +1,6 @@
 ---
 name: activities
-description: Do a piece of work from an application's Oloom knowledge base and record it - fix a security finding group, build specs for a secure AI agent (the APIs it needs and an ACL a gateway enforces), plan a modernization, plan an integration. Use when the user says "start building specs for a secure agent ... using Oloom", "fix the next security group", "start a modernization plan", "start an integration plan", asks what activities or work there are for an application, or wants to continue earlier work.
+description: Do a piece of work from an application's Oloom knowledge base and record it - fix a security finding group, build specs for a secure AI agent (the APIs it needs and an ACL a gateway enforces), plan a modernization, plan an integration. Use when the user says "start building specs for a secure agent ... using Oloom", "fix the next security group", "fix security group <groupKey> of <application>", "rescan the fix of security group <groupKey>", "start a modernization plan", "start an integration plan", asks what activities or work there are for an application, or wants to continue earlier work.
 ---
 
 *© 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.*
