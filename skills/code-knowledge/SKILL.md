@@ -1,6 +1,6 @@
 ---
 name: code-knowledge
-description: Build, update and use an application's code knowledge base in Oloom — how the application runs (deployables, request pipelines, connections), its data model, and an evolving inventory of its source code (files, methods, entry points, data lineage, conventions) and the flow of each entry point to its data, owned by the user's organization. Use when the user asks to set up, bootstrap, build, scan, clean up, trace the flows of, map the access control of or update the knowledge base for an application or its repositories, or says "Boot file for application <name> is ready", "bootstrap is ready" or "boot reviewed"; and, when the repository you are working in has a knowledge base, before searching files to find where something is done.
+description: Build, update and use an application's code knowledge base in Oloom — how the application runs (deployables, request pipelines, connections), its data model, and an evolving inventory of its source code (files, methods, entry points, data lineage, conventions) and the flow of each entry point to its data, owned by the user's organization. Use when the user asks to set up, bootstrap, build, scan, clean up, trace the flows of, map the access control of or update the knowledge base for an application or its repositories, or says "draft the boot file for <name>", "Boot file for application <name> is ready", "bootstrap is ready" or "boot reviewed"; and, when the repository you are working in has a knowledge base, before searching files to find where something is done.
 ---
 
 *© 2026 Trillo Inc. Proprietary. Licensed for use with Oloom only; see LICENSE.*
@@ -42,7 +42,7 @@ connected), say so and stop; don't improvise the procedure.
 
 | The user says | Skill |
 |---|---|
-| "set up the knowledge base for <application>", "Boot file for application <name> is ready", "bootstrap is ready", "boot reviewed" | `code-boot` |
+| "draft the boot file for <name>", "set up the knowledge base for <application>", "Boot file for application <name> is ready", "bootstrap is ready", "boot reviewed", "save it" (after a boot file draft) | `code-boot` |
 | "run the census", "map the structure", after boot | `code-structure` (Census, then Structure with a short interview) |
 | "build the data model", after Structure | `code-data-model` |
 | "scan <application>" / "scan <codebase>", "continue the scan", after Data model | `code-inventory` |

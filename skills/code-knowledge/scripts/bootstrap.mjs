@@ -114,7 +114,9 @@ export function parseBootstrap(text) {
   return {
     organization,
     application: { name: kv(app, /^name$/i), description: kv(app, /^description/i) },
-    startingPoints: sections["starting points"] || [],
+    // "Boot repositories" is the current heading; "Starting points" is how older boot files name the same list
+    startingPoints: [...(sections["boot repositories"] || []), ...(sections["starting points"] || [])],
+    about: (sections["about the application"] || []).join("\n"),
     howTheyConnect: (sections["how they connect"] || sections["how they connect (rough)"] || []).join("\n"),
     foundByAgent: sections["found by the agent"] || [],
     startingInformation: sections["starting information"] || [],
@@ -160,7 +162,7 @@ export function check(bootPath) {
   const b = parseBootstrap(readFileSync(boot, "utf-8"));
   if (!b.organization) problems.push("Organization is empty");
   if (!b.application.name) problems.push("Application name is empty");
-  if (!b.startingPoints.length) problems.push("No starting points are listed");
+  if (!b.startingPoints.length) problems.push("No boot repositories are listed: put the repository folders under Boot repositories, one per line starting with \"- \"");
 
   // A line is "<folder> (main: X)" (starting points) or "<folder> — <reason>" (found by the agent);
   // "<parent>: a, b" lists several folders under one parent.
