@@ -175,3 +175,38 @@ test("census: an exclusion named for a codebase applies to that codebase only", 
   assert.deepEqual(pick("shop-core"), ["other: x/", "logs/"]);
   assert.deepEqual(pick("shop-api"), ["other: x/", "logs/", "dist/"]);
 });
+
+test("web app packs: React routes, guards, interceptors and browser markers", () => {
+  const base = mkdtempSync(join(tmpdir(), "census-web-"));
+  const web = join(base, "shop-web");
+  write(web, "package.json", JSON.stringify({ name: "shop-web", scripts: { dev: "vite" },
+    dependencies: { react: "19", "@tanstack/react-router": "1", axios: "1" } }));
+  write(web, "src/main.tsx", `import { createRoot } from "react-dom/client";
+import { createRouter } from "@tanstack/react-router";
+const router = createRouter({ routeTree });
+createRoot(document.getElementById("root")!).render(<App />);
+`);
+  write(web, "src/routes/docs.tsx", `import { createFileRoute, redirect } from "@tanstack/react-router";
+import React from "react";
+export const Route = createFileRoute("/docs")({
+  beforeLoad: () => { if (!localStorage.getItem("auth")) throw redirect({ to: "/login" }); },
+  component: Docs,
+});
+function Docs() { return <div dangerouslySetInnerHTML={{ __html: preview }} onClick={() => share()} />; }
+`);
+  write(web, "src/api.ts", `import axios from "axios";
+import React from "react";
+const api = axios.create({ baseURL: import.meta.env.VITE_API_URL });
+api.interceptors.request.use((c) => c);
+window.addEventListener("message", (e) => handle(e.data));
+`);
+  const [cb] = census([{ name: "shop-web", folder: web }]).codebases;
+  assert.ok(cb.summary.packs.includes("react") && cb.summary.packs.includes("browser"), cb.summary.packs.join());
+  assert.ok(cb.summary.frameworks.includes("tanstack-router"));
+  const what = (list) => new Set(list.map((x) => x.what));
+  assert.ok(what(cb.detail.routes).has("file route"));
+  assert.ok(what(cb.detail.middleware).has("route guard (beforeLoad)") && what(cb.detail.middleware).has("axios interceptor"));
+  assert.ok(what(cb.detail.registration).has("tanstack router setup"));
+  assert.ok(cb.detail.mains.some((m) => m.kind === "app mount"));
+  assert.deepEqual(cb.summary.browser, { "browser-data": 1, "raw-html": 1, "build-setting": 1, message: 1 });
+});

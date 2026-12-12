@@ -1,0 +1,55 @@
+{
+ "name": "browser",
+ "description": "Browser markers used with every web app pack (React, Angular, Vue): stored data, raw HTML, messages between windows, navigation, settings built into the bundle, third-party scripts. Key names only.",
+ "languages": [
+  "javascript",
+  "typescript",
+  "vue",
+  "html"
+ ],
+ "detect": [
+  "from ['\"](react|react-dom(/client)?|vue|@angular/core)['\"]"
+ ],
+ "browser": [
+  {
+   "pattern": "\\b(localStorage|sessionStorage)\\s*\\.\\s*(getItem|setItem|removeItem|clear)\\b|\\b(localStorage|sessionStorage)\\s*\\[",
+   "what": "web storage",
+   "type": "browser-data"
+  },
+  {
+   "pattern": "\\bdocument\\.cookie\\b",
+   "what": "cookie",
+   "type": "browser-data"
+  },
+  {
+   "pattern": "\\bindexedDB\\.open\\s*\\(|\\bopenDB\\s*\\(",
+   "what": "indexeddb",
+   "type": "browser-data"
+  },
+  {
+   "pattern": "dangerouslySetInnerHTML|\\[innerHTML\\]\\s*=|\\bv-html\\s*=|bypassSecurityTrust\\w+\\s*\\(|\\.(inner|outer)HTML\\s*=|insertAdjacentHTML\\s*\\(",
+   "what": "raw html",
+   "type": "raw-html"
+  },
+  {
+   "pattern": "addEventListener\\s*\\(\\s*['\\\"]message['\\\"]|\\.postMessage\\s*\\(",
+   "what": "window messages",
+   "type": "message"
+  },
+  {
+   "pattern": "window\\.open\\s*\\(|(window\\.)?location(\\.href)?\\s*=|location\\.(assign|replace)\\s*\\(",
+   "what": "navigation to a url",
+   "type": "navigation"
+  },
+  {
+   "pattern": "import\\.meta\\.env\\.\\w+|process\\.env\\.(REACT_APP_|NEXT_PUBLIC_|VUE_APP_)\\w+",
+   "what": "setting built into the bundle",
+   "type": "build-setting"
+  },
+  {
+   "pattern": "<script\\b[^>]*\\bsrc\\s*=\\s*['\\\"]https?://|createElement\\s*\\(\\s*['\\\"]script['\\\"]\\s*\\)",
+   "what": "third-party script",
+   "type": "third-party"
+  }
+ ]
+}

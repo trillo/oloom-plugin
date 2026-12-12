@@ -1,0 +1,79 @@
+{
+ "name": "vue",
+ "description": "Vue apps: Vue Router, Pinia, Vuex, composables.",
+ "languages": [
+  "javascript",
+  "typescript",
+  "vue"
+ ],
+ "detect": [
+  "from ['\"]vue['\"]|<script\\b[^>]*setup"
+ ],
+ "frameworks": {
+  "vue": "['\"]vue['\"]",
+  "vue-router": "['\"]vue-router['\"]",
+  "pinia": "['\"]pinia['\"]",
+  "vuex": "['\"]vuex['\"]",
+  "axios": "['\"]axios['\"]"
+ },
+ "main": [
+  {
+   "pattern": "createApp\\s*\\(.*\\)\\s*(\\.\\w+\\([^)]*\\)\\s*)*\\.mount\\s*\\(|\\.mount\\s*\\(\\s*['\\\"]#",
+   "what": "app mount"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "\\.beforeEach\\s*\\(|\\.beforeResolve\\s*\\(",
+   "what": "global route guard"
+  },
+  {
+   "pattern": "\\bbeforeEnter\\s*:",
+   "what": "route guard"
+  },
+  {
+   "pattern": "\\.interceptors\\.(request|response)\\.use\\s*\\(",
+   "what": "axios interceptor"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "createRouter\\s*\\(",
+   "what": "router setup"
+  },
+  {
+   "pattern": "createPinia\\s*\\(|defineStore\\s*\\(|createStore\\s*\\(",
+   "what": "store"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "\\bpath\\s*:\\s*['\"`]",
+   "what": "route object"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "@(submit|click)(\\.\\w+)*\\s*=|v-on:(submit|click)",
+   "what": "user action handler",
+   "type": "ui"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "\\bprovide\\s*\\(|\\binject\\s*\\(",
+   "what": "provide/inject"
+  }
+ ],
+ "config": {
+  "files": [
+   "(^|/)vite\\.config\\.(js|ts|mjs)$",
+   "(^|/)vue\\.config\\.js$",
+   "(^|/)\\.env(\\.[\\w-]+)?\\.example$"
+  ],
+  "keys": [
+   "VITE_",
+   "VUE_APP_"
+  ]
+ }
+}

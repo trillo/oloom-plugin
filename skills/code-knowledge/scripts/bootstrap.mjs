@@ -114,6 +114,9 @@ export function parseBootstrap(text) {
   return {
     organization,
     application: { name: kv(app, /^name$/i), description: kv(app, /^description/i) },
+    kindText: kv(app, /^kind$/i),
+    // a web app's "Servers it calls": one line each, "<API base URL or client>: <server> (<knowledge base>)"
+    serversItCalls: sections["servers it calls"] || [],
     // "Boot repositories" is the current heading; "Starting points" is how older boot files name the same list
     startingPoints: [...(sections["boot repositories"] || []), ...(sections["starting points"] || [])],
     about: (sections["about the application"] || []).join("\n"),
@@ -231,6 +234,17 @@ export function check(bootPath) {
   }
   for (const p of b.domainPacks) if (!PACK_RE.test(p)) problems.push(`Domain pack "${p}" is not a valid name`);
 
+  // Kind: "Server" (default) or "Web app"; sent to createKbApplication as server | web-app.
+  const kindText = (b.kindText || "").trim().toLowerCase().replace(/[\s_]+/g, "-");
+  const kind = !kindText || /^server/.test(kindText) ? "server" : /^web(-?app)?$/.test(kindText) ? "web-app" : null;
+  if (!kind) problems.push(`Kind "${b.kindText}" must be Server or Web app`);
+  if (kind === "server" && b.serversItCalls.length) {
+    warnings.push("Servers it calls is for a web app; set Kind: Web app or remove the section");
+  }
+  if (kind === "web-app" && !b.serversItCalls.length) {
+    warnings.push("A web app's boot file lists the servers it calls (Servers it calls); none are listed");
+  }
+
   // Starting information: files dropped in oloom_boot/ plus listed paths.
   const starting = [];
   const add = (path, listed) => {
@@ -258,7 +272,9 @@ export function check(bootPath) {
 
   return {
     bootFile: boot, baseDir: base,
-    organization: b.organization, application: b.application,
+    organization: b.organization,
+    application: { name: b.application.name, description: b.application.description, kind: kind || "server" },
+    serversItCalls: b.serversItCalls,
     codebases, howTheyConnect: b.howTheyConnect, exclusions, domainPacks: b.domainPacks, importantAreas: b.importantAreas,
     notes: b.notes, startingInformation: starting,
     workingDirIsGitRepo: cwdGit, gitignoreNeeded,

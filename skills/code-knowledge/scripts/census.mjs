@@ -28,7 +28,7 @@ import { join, resolve, basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prepass, patternToRegex } from "./prepass.mjs";
 
-export const CENSUS_VERSION = "census@0.1";
+export const CENSUS_VERSION = "census@0.2";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SHIPPED = join(HERE, "..", "packs");
 const MAX_LIST = 400;
@@ -74,7 +74,7 @@ function compile(pack) {
     name: pack.name, languages: new Set(pack.languages || []), detect: (pack.detect || []).map(rx),
     frameworks: Object.entries(pack.frameworks || {}).map(([n, p]) => [n, rx(p)]),
     main: list("main"), middleware: list("middleware"), registration: list("registration"), route: list("route"),
-    entry: list("entry"), wiring: list("wiring"), schema: list("schema"),
+    entry: list("entry"), wiring: list("wiring"), schema: list("schema"), browser: list("browser"),
     configFiles: ((pack.config || {}).files || []).map(rx), configKeys: ((pack.config || {}).keys || []).map((k) => rx("(?i)" + k)),
     defaultOrder: pack.defaultOrder || null,
   };
@@ -135,7 +135,7 @@ export function censusOne(name, folder, { excludes = [], packs, local }) {
   }
 
   const d = { buildModules: [], run: [], mains: [], middleware: [], registration: [], routes: [], entries: [], wiring: [],
-    config: [], schema: [], docs: [], unclassified: [] };
+    config: [], schema: [], docs: [], unclassified: [], browser: [] };
   const frameworks = new Set();
   const outbound = new Set();
   const push = (arr, item) => { if (arr.length < MAX_LIST) arr.push(item); };
@@ -202,6 +202,8 @@ export function censusOne(name, folder, { excludes = [], packs, local }) {
         for (const m of a.entry) if (m.re.test(ln)) push(d.entries, { ...at, what: m.what, type: m.type || "other", pack: a.name });
         for (const m of a.wiring) if (m.re.test(ln)) push(d.wiring, { ...at, what: m.what, pack: a.name, text: redact(ln) });
         for (const m of a.schema) if (m.re.test(ln)) push(d.schema, { ...at, what: m.what, pack: a.name });
+        // web apps: browser markers (stored data, raw HTML, messages, navigation, bundled settings); no values
+        for (const m of a.browser) if (m.re.test(ln)) push(d.browser, { ...at, what: m.what, type: m.type || "other", pack: a.name });
       }
     });
     // Suspects no pack explained.
@@ -233,6 +235,7 @@ export function censusOne(name, folder, { excludes = [], packs, local }) {
       dependsOn: [], mains: d.mains.slice(0, 50).map(({ path, line, kind }) => ({ path, line, kind })),
       deployableCandidates: deployableCandidates.slice(0, 50), outbound: [...outbound].sort(),
       middleware: d.middleware.length, routes: d.routes.length, configFiles: d.config.length, schemaCandidates: d.schema.length,
+      browser: d.browser.reduce((c, b) => ({ ...c, [b.type]: (c[b.type] || 0) + 1 }), {}),
       unclassified: d.unclassified.slice(0, 200), packs: active.map((a) => a.name), localPacks: active.map((a) => a.name).filter((n) => local.has(n)),
     },
   };

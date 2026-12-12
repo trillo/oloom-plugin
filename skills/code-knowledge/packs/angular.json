@@ -1,0 +1,92 @@
+{
+ "name": "angular",
+ "description": "Angular apps: the Router, guards, HttpClient interceptors, NgRx, signals.",
+ "languages": [
+  "typescript"
+ ],
+ "detect": [
+  "from ['\"]@angular/core['\"]"
+ ],
+ "frameworks": {
+  "angular": "['\"]@angular/core['\"]",
+  "angular-router": "['\"]@angular/router['\"]",
+  "ngrx": "['\"]@ngrx/store['\"]"
+ },
+ "main": [
+  {
+   "pattern": "bootstrapApplication\\s*\\(|platformBrowserDynamic\\s*\\(\\s*\\)\\s*\\.bootstrapModule",
+   "what": "app bootstrap"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "\\bcan(Activate|ActivateChild|Match|Deactivate|Load)\\s*:",
+   "what": "route guard"
+  },
+  {
+   "pattern": "implements\\s+(CanActivate|CanActivateChild|CanMatch|CanLoad|CanDeactivate)\\b|:\\s*Can(Activate|Match)Fn\\b",
+   "what": "guard"
+  },
+  {
+   "pattern": "implements\\s+HttpInterceptor\\b|:\\s*HttpInterceptorFn\\b|withInterceptors\\s*\\(",
+   "what": "http interceptor"
+  },
+  {
+   "pattern": "\\bresolve\\s*:\\s*\\{",
+   "what": "route resolver"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "RouterModule\\.for(Root|Child)\\s*\\(|provideRouter\\s*\\(",
+   "what": "router setup"
+  },
+  {
+   "pattern": "provideHttpClient\\s*\\(|HttpClientModule",
+   "what": "http client"
+  },
+  {
+   "pattern": "StoreModule\\.forRoot|provideStore\\s*\\(",
+   "what": "store"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "\\bpath\\s*:\\s*['\"`]",
+   "what": "route object"
+  },
+  {
+   "pattern": "loadChildren\\s*:|loadComponent\\s*:",
+   "what": "lazy route"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "\\((ngSubmit|submit|click)\\)\\s*=",
+   "what": "user action handler",
+   "type": "ui"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "@Injectable\\s*\\(",
+   "what": "service"
+  },
+  {
+   "pattern": "@NgModule\\s*\\(",
+   "what": "module"
+  }
+ ],
+ "config": {
+  "files": [
+   "(^|/)environments/environment[\\w.-]*\\.ts$",
+   "(^|/)angular\\.json$"
+  ],
+  "keys": [
+   "apiUrl",
+   "api",
+   "baseUrl",
+   "auth"
+  ]
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "name": "react",
+ "description": "React single-page apps: React Router, TanStack Router, React Query, Redux, Zustand.",
+ "languages": [
+  "javascript",
+  "typescript"
+ ],
+ "detect": [
+  "from ['\"]react['\"]|from ['\"]react-dom(/client)?['\"]|require\\(['\"]react['\"]\\)"
+ ],
+ "frameworks": {
+  "react": "['\"]react['\"]",
+  "react-router": "['\"]react-router(-dom)?['\"]",
+  "tanstack-router": "['\"]@tanstack/react-router['\"]",
+  "react-query": "['\"]@tanstack/react-query['\"]|['\"]react-query['\"]",
+  "redux": "['\"](@reduxjs/toolkit|redux|react-redux)['\"]",
+  "zustand": "['\"]zustand['\"]",
+  "axios": "['\"]axios['\"]"
+ },
+ "main": [
+  {
+   "pattern": "createRoot\\s*\\(|ReactDOM\\.render\\s*\\(|hydrateRoot\\s*\\(",
+   "what": "app mount"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "\\bbeforeLoad\\s*:",
+   "what": "route guard (beforeLoad)"
+  },
+  {
+   "pattern": "\\bloader\\s*:",
+   "what": "route loader"
+  },
+  {
+   "pattern": "<(Navigate|Redirect)\\b|\\bredirect\\s*\\(",
+   "what": "redirect"
+  },
+  {
+   "pattern": "\\.interceptors\\.(request|response)\\.use\\s*\\(",
+   "what": "axios interceptor"
+  },
+  {
+   "pattern": "<(RequireAuth|ProtectedRoute|PrivateRoute|AuthGuard)\\b",
+   "what": "guard component"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "createBrowserRouter\\s*\\(|createHashRouter\\s*\\(|<BrowserRouter\\b|<HashRouter\\b|<RouterProvider\\b",
+   "what": "router setup"
+  },
+  {
+   "pattern": "createRouter\\s*\\(\\s*\\{|createRootRoute\\w*\\s*\\(",
+   "what": "tanstack router setup"
+  },
+  {
+   "pattern": "new QueryClient\\s*\\(|<QueryClientProvider\\b",
+   "what": "query client"
+  },
+  {
+   "pattern": "configureStore\\s*\\(|createStore\\s*\\(|\\bcreate\\s*\\(\\s*\\(\\s*set\\b",
+   "what": "store"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "<Route\\b[^>]*\\bpath\\s*=",
+   "what": "route element"
+  },
+  {
+   "pattern": "\\bpath\\s*:\\s*['\"`]",
+   "what": "route object"
+  },
+  {
+   "pattern": "createFileRoute\\s*\\(|createLazyFileRoute\\s*\\(|createRoute\\s*\\(",
+   "what": "file route"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "\\bon(Submit|Click)\\s*=\\s*\\{",
+   "what": "user action handler",
+   "type": "ui"
+  },
+  {
+   "pattern": "useMutation\\s*\\(",
+   "what": "mutation",
+   "type": "ui"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "createContext\\s*\\(",
+   "what": "context"
+  },
+  {
+   "pattern": "routeTree\\.gen|routeTree\\b",
+   "what": "generated route tree"
+  }
+ ],
+ "config": {
+  "files": [
+   "(^|/)vite\\.config\\.(js|ts|mjs)$",
+   "(^|/)\\.env(\\.[\\w-]+)?\\.example$",
+   "(^|/)tsr\\.config\\.json$"
+  ],
+  "keys": [
+   "VITE_",
+   "REACT_APP_",
+   "NEXT_PUBLIC_"
+  ]
+ }
+}

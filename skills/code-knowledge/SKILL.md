@@ -36,7 +36,10 @@ This session's id is `${CLAUDE_SESSION_ID}`. Pass it as `sessionId` wherever a p
 (`saveDocument`, `startCodePass`, `startCodeScan`): it links documents and runs to this session's work record.
 
 The procedures live in Oloom as system skills. Fetch the one for the step with
-`getSkill({ name, agentId, sessionId: "${CLAUDE_SESSION_ID}" })` and follow it exactly. Resolve `agentId` the way the `dynamic-skills` skill
+`getSkill({ name, agentId, sessionId: "${CLAUDE_SESSION_ID}", application })` and follow it exactly. Always pass
+the knowledge base (`application`): the procedure then comes with the section for its kind (a web app, for
+example). Before the knowledge base exists (drafting a boot file), pass `kind` from the boot file's Kind line
+instead (`server` or `web-app`). Resolve `agentId` the way the `dynamic-skills` skill
 does — this session's coding agent. If the call fails (not signed in, or the `oloom` MCP server isn't
 connected), say so and stop; don't improvise the procedure.
 

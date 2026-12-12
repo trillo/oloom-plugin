@@ -347,3 +347,15 @@ test("Java: commented-out code makes no symbols", () => {
   ].join("\n");
   assert.deepEqual(extract("java", src).symbols.map((s) => s.name), ["Storage", "Storage.deleteFolder", "Storage.bucket"]);
 });
+
+test("a web app boot file: Kind and Servers it calls", () => {
+  const b = parseBootstrap(`# Oloom bootstrap
+## Application
+Name: Shop UI
+Kind: Web app
+## Servers it calls
+- /api: Shop API (knowledge base Shop)
+`);
+  assert.equal(b.kindText, "Web app");
+  assert.deepEqual(b.serversItCalls, ["/api: Shop API (knowledge base Shop)"]);
+});
