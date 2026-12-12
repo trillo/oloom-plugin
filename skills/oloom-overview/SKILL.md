@@ -21,6 +21,10 @@ help with:
    done from them, recorded in Oloom: fixes, secure agent specs, modernization and integration plans
    (`activities`).
 
+**Not sure how to do something in Oloom?** Fetch the cheatsheet before searching skills or guessing a name:
+`getSkill({ name: "cheatsheet", agentId })`. One page: what a person asks, the skill that does it and the first
+calls.
+
 **Guiding rule: the user does not change how they work.** If the user just wants to work, let them.
 Anything you produce for them (a matrix, a nav doc, a design) is a **local file in their repo**, in
 whatever shape fits the task — never a fixed schema.

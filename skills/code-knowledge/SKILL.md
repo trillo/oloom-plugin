@@ -40,7 +40,7 @@ The procedures live in Oloom as system skills. Fetch the one for the step with
 the knowledge base (`application`): the procedure then comes with the section for its kind (a web app, for
 example). Before the knowledge base exists (drafting a boot file), pass `kind` from the boot file's Kind line
 instead (`server` or `web-app`). Resolve `agentId` the way the `dynamic-skills` skill
-does — this session's coding agent. If the call fails (not signed in, or the `oloom` MCP server isn't
+does — this session's coding agent. Not sure which skill? Fetch `cheatsheet` the same way. If the call fails (not signed in, or the `oloom` MCP server isn't
 connected), say so and stop; don't improvise the procedure.
 
 | The user says | Skill |
@@ -49,7 +49,8 @@ connected), say so and stop; don't improvise the procedure.
 | "run the census", "map the structure", after boot | `code-structure` (Census, then Structure with a short interview) |
 | "build the data model", after Structure | `code-data-model` |
 | "scan <application>" / "scan <codebase>", "continue the scan", after Data model | `code-inventory` |
-| "update the knowledge base", "rescan", "this issue is fixed, check it", "the boot file changed" | plan the rescan first (below), then the skills it names |
+| "update the knowledge base", "rescan", "the boot file changed" | plan the rescan first (below), then the skills it names |
+| "rescan the fix of security group <groupKey>", "rescan the logging fix", "this issue is fixed, check it" | the `activities` skill: the `activity` procedure's section "Rescan a fix" |
 | "clean up the knowledge base", at the end of a pass | `code-cleanup` |
 | "trace the flows", "follow the entry points", "trace this thread", after Inventory | `code-flows` (each entry point through the code to its data: who can call it, who it acts as, decision points, issues at the fix location) |
 | "trace the screens", "map the screens", "what can users do in <web app>", after Inventory of a web app knowledge base (kind `web-app`) | `code-screens` (in place of Flows for a web app: each screen, by route or a view the app's state picks, its dialogs, panels, tabs and wizard steps, and each action with who sees it and the server call it makes; no code changes) |
