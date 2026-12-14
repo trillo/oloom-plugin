@@ -359,3 +359,11 @@ Kind: Web app
   assert.equal(b.kindText, "Web app");
   assert.deepEqual(b.serversItCalls, ["/api: Shop API (knowledge base Shop)"]);
 });
+
+test("plan reads toScan \"all\" as the whole manifest", async () => {
+  const { plan } = await import("../skills/code-knowledge/scripts/plan_batches.mjs");
+  const m = { files: [{ path: "src/A.java", sizeBytes: 10 }, { path: "src/B.java", sizeBytes: 10 }] };
+  const { batches, missing } = plan(m, { scanId: 1, toScan: "all" });
+  assert.deepEqual(batches.flat().map((f) => f.path).sort(), ["src/A.java", "src/B.java"]);
+  assert.deepEqual(missing, []);
+});

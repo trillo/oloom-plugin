@@ -44,12 +44,18 @@ does — this session's coding agent. Not sure which skill? Fetch `cheatsheet` t
 connected), say so and stop; don't improvise the procedure. When `startCodePass` or `startCodeScan` returns
 `skillUpdate`, the skill changed since you fetched it: fetch it again with `getSkill({ name, minVersion: served, ... })`
 and follow the new version from there (a 409 means the deploy is still rolling out: wait a minute and retry).
-A long build session gets expensive per turn: once it has run a pass or two, suggest a fresh session (or a
-helper) for a one-off follow-up such as a diagram, one question or a document, and keep the long session for the
-pass in progress. Fetch a skill whole once per session. To re-read one part later (its errors, the rescan steps, a helper's part),
-fetch only that section: `getSkill({ name, application, section: "<start of the heading>" })`
-(`outline: true` lists the headings with their sizes). Give a helper the sections its work needs, not the whole
-skill.
+**Local work files** go in `oloom_boot/work/<kb>/`, where `<kb>` is the knowledge base's name in lowercase with
+hyphens (`aos-3`), so two knowledge bases built over the same repositories in one folder never overwrite each
+other's manifests, batches or reports. The skills write `<kb>` in their paths for it.
+
+A long build session gets expensive per turn. Before a one-off follow-up (a diagram, one question, a document),
+check `getSessions({ agentId, sessionId: "${CLAUDE_SESSION_ID}" })`: when the session shows `freshSessionAdvised`
+(its recent turns cost $1 or more each), suggest doing the follow-up in a fresh session or a helper, with its
+`recentCostPerTurn`, and keep the long session for the pass in progress. Fetch a skill once per session with `sessionId`: that read is its core, and the parts needed only at some
+point (the per-file or per-trace detail, rescans, errors) are listed at its end under "Sections on request"; fetch
+one when you reach it with `getSkill({ name, application, sessionId, section: "<start of the heading>" })`. The
+same call re-reads any part later (`outline: true` lists the headings with their sizes; `full: true` returns the
+whole skill). Give a helper the sections its work needs, not the whole skill.
 
 | The user says | Skill |
 |---|---|

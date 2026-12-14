@@ -93,7 +93,8 @@ export function planLogs(m, { maxFiles = 40, maxChars = 60000, includeTests = fa
 }
 
 export function plan(m, start, { important = [], maxFiles = 40, maxChars = 60000 } = {}) {
-  const want = new Map((start.toScan || []).map((t) => (typeof t === "string" ? [t, "listed"] : [t.path, t.reason])));
+  const listed = start.toScan === "all" ? m.files.map((f) => f.path) : start.toScan || [];  // "all": the whole manifest
+  const want = new Map(listed.map((t) => (typeof t === "string" ? [t, "listed"] : [t.path, t.reason])));
   const res = important.map((p) => (/[*?]/.test(p) ? patternToRegex(p) : new RegExp("^" + p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\/?$/, "(/|$)"))));
   const files = m.files.filter((f) => want.has(f.path)).map((f) => ({ ...f, reason: want.get(f.path), rank: rank(f, res) }));
   const missing = [...want.keys()].filter((p) => !m.files.some((f) => f.path === p));
@@ -141,7 +142,7 @@ if (isMain) {
         return { batch: i + 1, file, files: b.length, chars: b.reduce((n, f) => n + (f.sizeBytes || 0), 0),
                  groups: [...new Set(b.map((f) => LABEL[f.rank]))] };
       });
-      process.stdout.write(JSON.stringify({ scanId: s.scanId, toScan: (s.toScan || []).length, batches: summary,
+      process.stdout.write(JSON.stringify({ scanId: s.scanId, toScan: s.toScan === "all" ? "all" : (s.toScan || []).length, batches: summary,
         notInManifest: missing }, null, 2) + "\n");
     } else if (cmd === "logs" && manifestPath) {
       const m = load(manifestPath);
