@@ -18,7 +18,7 @@ or the user named it), **check it before searching files**:
   task needs them. `describeCodeKnowledge()` lists the fields with their size and when each helps.
 - `getCodeContext({ application, task, budgetTokens: 1500 })`: the files, symbols, conventions and
   configuration keys for a task described in plain words.
-- `getCodeStructure({ application, route, codebase })`: the middleware in front of an entry point
+- `getCodeStructure({ application, route, codebase, part: "chain" })`: the middleware in front of an entry point
   (authentication, identity, tenant setup), with exposure.
 - `getDataLineage({ application, entity, attribute })`: the code and entry points that read, write or
   delete a piece of data. `getCodeDataModel({ application })` for stores and entities.
@@ -41,7 +41,15 @@ the knowledge base (`application`): the procedure then comes with the section fo
 example). Before the knowledge base exists (drafting a boot file), pass `kind` from the boot file's Kind line
 instead (`server` or `web-app`). Resolve `agentId` the way the `dynamic-skills` skill
 does — this session's coding agent. Not sure which skill? Fetch `cheatsheet` the same way. If the call fails (not signed in, or the `oloom` MCP server isn't
-connected), say so and stop; don't improvise the procedure.
+connected), say so and stop; don't improvise the procedure. When `startCodePass` or `startCodeScan` returns
+`skillUpdate`, the skill changed since you fetched it: fetch it again with `getSkill({ name, minVersion: served, ... })`
+and follow the new version from there (a 409 means the deploy is still rolling out: wait a minute and retry).
+A long build session gets expensive per turn: once it has run a pass or two, suggest a fresh session (or a
+helper) for a one-off follow-up such as a diagram, one question or a document, and keep the long session for the
+pass in progress. Fetch a skill whole once per session. To re-read one part later (its errors, the rescan steps, a helper's part),
+fetch only that section: `getSkill({ name, application, section: "<start of the heading>" })`
+(`outline: true` lists the headings with their sizes). Give a helper the sections its work needs, not the whole
+skill.
 
 | The user says | Skill |
 |---|---|
@@ -119,12 +127,20 @@ Run the plan once the user agrees. Then fetch each pass's skill and follow it in
 - A re-trace gets the earlier trace's facts (decision points, issues, settled concerns, questions, the
   files that changed), not its story. Write the story fresh from the code.
 
-`getCodeScanStatus({ application })` shows which passes have run (`passes`), the open questions and the
-budget; when the user just says "build the knowledge base", start at the first pass that hasn't run.
+`getCodeScanStatus({ application, view: "summary" })` shows which passes have run (`passes`), the open questions, the
+budget, and `next`: the pass to run next with its skill (none while a run is open or a blocking question waits, and
+`why`). When the user just says "build the knowledge base" or "continue", run `next.skill`, and after each pass
+check `next` again and go on to it, at a budget checkpoint, without waiting for a handoff.
+**A budget the user names at any point** ("keep it under $200", "you have $50 more") is set at once with
+`setKbBudget({ application, usd, note })` (the knowledge base's total, so add what was already spent when they
+mean "more"); confirm it from `budget` in the summary and carry on. No budget set shows as `policy: null`: say
+"no budget set" rather than stopping.
 
-**Build report** ("show the build report for <name>"): from `getCodeScanStatus`, in a few lines: the passes
+**Build report** ("show the build report for <name>"): from `getCodeScanStatus({ application, view: "summary" })`, in a few lines: the passes
 run and the next one, open and blocking questions, and the cost. Give one total: `budget.spent` (and the budget's
 total, if set) when `budget.measured` is true; otherwise say "cost not measured (no telemetry)". No cost per pass.
+For the run history ("what ran in this session", "the runs so far"): `getCodeScanStatus({ application, view: "runs",
+sessionId? })`, each run's counts, cost and summary with the totals. Keep no local report or log files of runs.
 
 Scripts for these skills are local, in `scripts/` next to this file. Run them with `node`:
 - `bootstrap.mjs`: reads and checks `oloom_boot/oloom_bootstrap.md` (starting points and the folders the
