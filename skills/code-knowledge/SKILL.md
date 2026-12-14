@@ -162,6 +162,11 @@ Scripts for these skills are local, in `scripts/` next to this file. Run them wi
   security checklist hits (`checks.mjs`: core rules plus the knowledge base's own, `--rules`), and the log
   calls and swallowed errors (`logs.mjs`; the codebase's wrappers and audit helpers with `--log-wrapper` and
   `--audit-helper`, and the logger objects its logging lanes name with `--log-receiver`);
+- `args.mjs`: the scripts' shared argument check. `prepass.mjs` and `log_facts_file.mjs` take `--config
+  <settings.json>` (the same settings as JSON, camelCase: `{ "only": [...], "logReceiver": [...], "logWrapper":
+  [...], "auditHelper": [...] }`); put lists of more than a few values there instead of repeating flags. An
+  unknown flag, an empty value or a stray argument stops the script, and its summary shows `requested` against
+  `written` (with `unmatchedOnly`), so a list lost on the way shows at once;
 - `logs.mjs`: the log-call extractor: each call through a framework logger, a wrapper or an audit helper,
   with its level, message template, argument expressions and whether it sits in an error handler, and each
   caught error with no log and no rethrow;

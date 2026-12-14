@@ -34,7 +34,13 @@
 //                         [--rules app-rules.json] [--no-checks] [--no-logs]
 //                         [--log-wrapper Name]... [--audit-helper Name]... [--log-receiver Name]...
 // --only lists just the chosen files, for an on-demand scan (startCodeScan scanType "on-demand").
-// Without --out the manifest goes to stdout; with --out, stdout gets a short summary.
+// Without --out the manifest goes to stdout; with --out, stdout gets a short summary: requested (how many of each
+// list arrived), written (files in the manifest) and unmatchedOnly (--only entries that matched no file).
+// --config settings.json takes the same settings as JSON (args.mjs): { "only": [...], "logReceiver": [...],
+// "logWrapper": [...], "auditHelper": [...], "exclude": [...], "rules": "app-rules.json", "noChecks": true }; use it
+// for long lists. An unknown flag, an empty value or a stray argument stops the script; so does an --only list
+// that matches no file.
+import { parseArgs, unmatchedOnly } from "./args.mjs";
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, openSync, readSync, closeSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve, extname, basename } from "node:path";
@@ -697,33 +703,39 @@ export function prepass(repoDir, { excludes = [], since = null, symbols = true, 
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isMain) {
-  const argv = process.argv.slice(2);
-  const opts = { excludes: [], since: null, symbols: true, only: [], checks: true, rules: [], logs: true, logWrappers: [], auditHelpers: [], logReceivers: [] };
-  let repoDir = null, out = null;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--exclude") opts.excludes.push(argv[++i]);
-    else if (a === "--only") (opts.only ||= []).push(argv[++i]);
-    else if (a === "--since") opts.since = argv[++i];
-    else if (a === "--out") out = argv[++i];
-    else if (a === "--no-symbols") opts.symbols = false;
-    else if (a === "--no-checks") opts.checks = false;
-    else if (a === "--no-logs") opts.logs = false;
-    else if (a === "--log-wrapper") opts.logWrappers.push(argv[++i]);
-    else if (a === "--log-receiver") opts.logReceivers.push(argv[++i]);
-    else if (a === "--audit-helper") opts.auditHelpers.push(argv[++i]);
-    else if (a === "--rules") opts.rules = appRules(JSON.parse(readFileSync(argv[++i], "utf-8")));
-    else if (!repoDir) repoDir = a;
+  const SPEC = { "--exclude": "list", "--only": "list", "--since": "value", "--out": "value", "--no-symbols": "flag",
+    "--no-checks": "flag", "--no-logs": "flag", "--log-wrapper": "list", "--log-receiver": "list",
+    "--audit-helper": "list", "--rules": "value" };
+  const { opts: a, positionals, errors } = parseArgs(process.argv.slice(2), SPEC);
+  const repoDir = positionals[0] || null, out = a.out;
+  if (!repoDir) errors.push("the repository folder is missing");
+  if (errors.length) {
+    process.stderr.write(errors.map((e) => "error: " + e).join("\n") + "\n"
+      + "usage: prepass.mjs <repo-folder> [--config settings.json] [--exclude pattern]... [--since commit] [--only path]... [--out file] [--no-symbols] [--rules file] [--no-checks] [--no-logs] [--log-wrapper Name]... [--audit-helper Name]... [--log-receiver Name]...\n");
+    process.exit(2);
   }
-  if (!repoDir) {
-    process.stderr.write("usage: prepass.mjs <repo-folder> [--exclude pattern]... [--since commit] [--only path]... [--out file] [--no-symbols] [--rules file] [--no-checks] [--no-logs] [--log-wrapper Name]... [--audit-helper Name]... [--log-receiver Name]...\n");
+  const opts = { excludes: a.exclude, since: a.since, symbols: !a.noSymbols, only: a.only, checks: !a.noChecks,
+    rules: [], logs: !a.noLogs, logWrappers: a.logWrapper, auditHelpers: a.auditHelper, logReceivers: a.logReceiver };
+  try {
+    if (a.rules) opts.rules = appRules(JSON.parse(readFileSync(a.rules, "utf-8")));
+  } catch (e) {
+    process.stderr.write(`error: --rules ${a.rules}: ${e.message}\n`);
     process.exit(2);
   }
   try {
     const m = prepass(repoDir, opts);
+    // What was asked for against what was written, so a list lost on the way shows at once.
+    const requested = { only: opts.only.length, logWrappers: opts.logWrappers.length, logReceivers: opts.logReceivers.length,
+      auditHelpers: opts.auditHelpers.length, excludes: opts.excludes.length };
+    const unmatched = unmatchedOnly(opts.only, (m.files || []).map((f) => f.path), patternToRegex);
+    if (opts.only.length && !(m.files || []).length) {
+      process.stderr.write(`error: --only named ${opts.only.length} path(s) and none is a file of the scan: ${unmatched.slice(0, 10).join(", ")}\n`);
+      process.exit(1);
+    }
     if (out) {
       writeFileSync(out, JSON.stringify(m) + "\n");
-      process.stdout.write(JSON.stringify({ out: resolve(out), repo: m.repo, stats: m.stats, warnings: m.warnings }, null, 2) + "\n");
+      process.stdout.write(JSON.stringify({ out: resolve(out), repo: m.repo, requested, written: (m.files || []).length,
+        ...(unmatched.length ? { unmatchedOnly: unmatched } : {}), stats: m.stats, warnings: m.warnings }, null, 2) + "\n");
     } else {
       process.stdout.write(JSON.stringify(m, null, 2) + "\n");
     }

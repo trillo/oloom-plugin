@@ -10,8 +10,11 @@
 // judgments.json: { "<path>": [{ symbol, logs: [{ line, onBranch?, event?, sensitive?, level?, via?, receiver?,
 // method?, message? }] }] }. Files: the --only paths, else every file with judgments, else every file of the
 // pre-pass. A file with no log calls is still listed, so the server records that it has none.
-// Prints { out, files, calls, bytes, sha256, missing } (missing: --only or judgment paths not in the pre-pass).
+// Prints { out, requested, files, calls, bytes, sha256, missing } (requested: --only paths given; missing: --only or
+// judgment paths not in the pre-pass). --config settings.json takes { "only": [...], "judgments": "...", "out": "..." }
+// (args.mjs); an unknown flag, an empty value, a stray argument or an --only list matching nothing stops it.
 
+import { parseArgs } from "./args.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -41,27 +44,27 @@ export function buildLogFacts(prepass, judgments = {}, only = []) {
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isMain) {
-  const argv = process.argv.slice(2);
-  let input = null, judg = null, out = null;
-  const only = [];
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--judgments") judg = argv[++i];
-    else if (a === "--only") only.push(argv[++i]);
-    else if (a === "--out") out = argv[++i];
-    else if (!input) input = a;
-  }
-  if (!input || !out) {
-    process.stderr.write("usage: log_facts_file.mjs <prepass.json> [--judgments judgments.json] [--only path]... --out upload.json\n");
+  const { opts: a, positionals, errors } = parseArgs(process.argv.slice(2),
+    { "--judgments": "value", "--only": "list", "--out": "value" });
+  const input = positionals[0] || null, judg = a.judgments, out = a.out, only = a.only;
+  if (!input) errors.push("the pre-pass file is missing");
+  if (!out) errors.push("--out is required");
+  if (errors.length) {
+    process.stderr.write(errors.map((e) => "error: " + e).join("\n") + "\n"
+      + "usage: log_facts_file.mjs <prepass.json> [--config settings.json] [--judgments judgments.json] [--only path]... --out upload.json\n");
     process.exit(2);
   }
   try {
     const prepass = JSON.parse(readFileSync(input, "utf-8"));
     const judgments = judg ? JSON.parse(readFileSync(judg, "utf-8")) : {};
     const { files, calls, missing } = buildLogFacts(prepass, judgments, only);
+    if (only.length && !files.length) {
+      process.stderr.write(`error: --only named ${only.length} path(s) and none is in the pre-pass: ${missing.slice(0, 10).join(", ")}\n`);
+      process.exit(1);
+    }
     const text = JSON.stringify({ files }) + "\n";
     writeFileSync(out, text);
-    process.stdout.write(JSON.stringify({ out: resolve(out), files: files.length, calls, bytes: Buffer.byteLength(text),
+    process.stdout.write(JSON.stringify({ out: resolve(out), requested: only.length || null, files: files.length, calls, bytes: Buffer.byteLength(text),
       sha256: createHash("sha256").update(text).digest("hex"), missing }, null, 2) + "\n");
   } catch (e) {
     process.stderr.write(String(e && e.message || e) + "\n");
