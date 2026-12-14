@@ -367,3 +367,26 @@ test("plan reads toScan \"all\" as the whole manifest", async () => {
   assert.deepEqual(batches.flat().map((f) => f.path).sort(), ["src/A.java", "src/B.java"]);
   assert.deepEqual(missing, []);
 });
+
+test("plan_batches start --out writes the start inputs for upload; batch files carry no hashes (M41)", async () => {
+  const { mkdtempSync, writeFileSync, readFileSync, statSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { execFileSync } = await import("node:child_process");
+  const dir = mkdtempSync(join(tmpdir(), "start-out-"));
+  const hash = "b".repeat(40);
+  writeFileSync(join(dir, "m.json"), JSON.stringify({ repo: { remoteUrl: "https://github.com/acme/shop", branch: "main",
+    headCommit: "a".repeat(40), defaultBranch: "origin/main" }, checkRules: [], files: [
+    { path: "src/A.java", contentHash: hash, language: "java", sizeBytes: 900, lineCount: 40, symbols: [{ name: "A" }] }] }));
+  const script = new URL("../skills/code-knowledge/scripts/plan_batches.mjs", import.meta.url).pathname;
+  const out = JSON.parse(execFileSync(process.execPath, [script, "start", join(dir, "m.json"), "--out", join(dir, "w", "start-inputs.json")]));
+  const inputs = JSON.parse(readFileSync(out.file, "utf-8"));
+  assert.equal(out.size, statSync(out.file).size);
+  assert.equal(out.files, 1);
+  assert.equal(inputs.manifest[0].contentHash, hash);
+  assert.equal(inputs.manifest[0].symbols, undefined);
+  writeFileSync(join(dir, "s.json"), JSON.stringify({ scanId: 3, toScan: "all" }));
+  execFileSync(process.execPath, [script, "plan", join(dir, "m.json"), join(dir, "s.json"), "--out-dir", join(dir, "b")]);
+  const f = JSON.parse(readFileSync(join(dir, "b", "batch-001.json"), "utf-8")).files[0];
+  assert.deepEqual([f.path, f.lineCount, f.contentHash, f.sizeBytes, f.language], ["src/A.java", 40, undefined, undefined, undefined]);
+});

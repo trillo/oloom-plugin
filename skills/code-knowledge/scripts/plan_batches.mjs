@@ -3,10 +3,12 @@
 // plan_batches.mjs - turn a prepass.mjs manifest into what a scan needs. Node 18+, zero dependencies.
 //
 // Commands:
-//   start <manifest.json> [--since-used]
-//       Prints the startCodeScan inputs as JSON: { repoUrl, branch, headCommit, defaultBranch, manifest,
-//       checkRules, renames, excluded, uncertain } - the manifest without symbols (with each file's check hits),
-//       ready to pass to the tool.
+//   start <manifest.json> --out <start-inputs.json>
+//       Writes the startCodeScan inputs as JSON: { repoUrl, branch, headCommit, defaultBranch, manifest,
+//       checkRules, renames, excluded, uncertain } - the manifest without symbols (with each file's check hits) -
+//       and prints { file, size, files }. The file is uploaded (prepareKbUpload with codebaseId and purpose
+//       "scan-start", then PUT) and named in startCodeScan fromFile: the manifest never passes through the model.
+//       Without --out the inputs are printed (for a look, not to pass to the tool).
 //   plan <manifest.json> <startCodeScan-result.json> [--important <prefix-or-glob>]... [--out-dir dir]
 //         [--max-files 40] [--max-chars 60000]
 //       Writes one file per batch (batch-001.json, ...) with, for each file to read, the pre-pass facts
@@ -121,7 +123,16 @@ if (isMain) {
   const [cmd, manifestPath, startPath] = a._;
   try {
     if (cmd === "start" && manifestPath) {
-      process.stdout.write(JSON.stringify(startInputs(load(manifestPath))) + "\n");
+      const inputs = startInputs(load(manifestPath));
+      const body = JSON.stringify(inputs);
+      if (a.out && a.out !== true) {
+        const file = resolve(a.out);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, body);
+        process.stdout.write(JSON.stringify({ file, size: Buffer.byteLength(body), files: inputs.manifest.length }) + "\n");
+      } else {
+        process.stdout.write(body + "\n");
+      }
     } else if (cmd === "plan" && manifestPath && startPath) {
       const m = load(manifestPath), s = load(startPath);
       const { batches, missing } = plan(m, s, { important: a.important, maxFiles: Number(a["max-files"]) || 40,
@@ -133,8 +144,8 @@ if (isMain) {
         const file = join(dir, `batch-${String(i + 1).padStart(3, "0")}.json`);
         writeFileSync(file, JSON.stringify({
           batch: i + 1, of: batches.length, scanId: s.scanId, headCommit: m.repo.headCommit,
-          files: b.map((f) => ({ path: f.path, contentHash: f.contentHash, uncommitted: f.uncommitted, language: f.language,
-            sizeBytes: f.sizeBytes, lineCount: f.lineCount, reason: f.reason, symbols: f.symbols || [],
+          // hash, size and language are not in the batch: the server takes them from the start manifest
+          files: b.map((f) => ({ path: f.path, lineCount: f.lineCount, reason: f.reason, symbols: f.symbols || [],
             triggers: f.triggers || [], configKeys: f.configKeys || [],
             logs: f.logs || [], swallowed: f.swallowed || [],
             checks: (f.checks || []).map((h) => ({ ...h, ...(rules.get(h.rule) || {}) })) })),
@@ -162,7 +173,7 @@ if (isMain) {
       });
       process.stdout.write(JSON.stringify({ files: batches.reduce((n, b) => n + b.length, 0), batches: summary }, null, 2) + "\n");
     } else {
-      process.stderr.write("usage: plan_batches.mjs start <manifest.json> | plan <manifest.json> <start-result.json> [--important p]... [--out-dir d] | logs <manifest.json> [--out-dir d]\n");
+      process.stderr.write("usage: plan_batches.mjs start <manifest.json> --out <start-inputs.json> | plan <manifest.json> <start-result.json> [--important p]... [--out-dir d] | logs <manifest.json> [--out-dir d]\n");
       process.exit(2);
     }
   } catch (e) {

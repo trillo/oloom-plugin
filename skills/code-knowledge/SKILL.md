@@ -172,5 +172,5 @@ Scripts for these skills are local, in `scripts/` next to this file. Run them wi
 - `checks.mjs`: the security checklist: line patterns for code that needs a security answer (outbound URLs,
   file paths, redirects, raw HTML, commands, deserializers, identity from the request, scope bypasses, guard
   defaults, token issue and lifecycle, weak random and crypto, secrets, logging of sensitive values);
-- `plan_batches.mjs`: the startCodeScan inputs from a manifest, the ordered batches to read, and (`logs`) the
+- `plan_batches.mjs`: the startCodeScan inputs from a manifest, as a file to upload (`start --out`), the ordered batches to read, and (`logs`) the
   batches of files with log calls for the logging pass's add mode.
