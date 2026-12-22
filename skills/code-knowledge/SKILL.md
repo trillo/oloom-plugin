@@ -18,6 +18,9 @@ or the user named it), **check it before searching files**:
   task needs them. `describeCodeKnowledge()` lists the fields with their size and when each helps.
 - `getCodeContext({ application, task, budgetTokens: 1500 })`: the files, symbols, conventions and
   configuration keys for a task described in plain words.
+- Any other question about the application (what a change touches, how to build an integration, how a process
+  works and how to redesign it): `describeCodeKnowledge({ part: "overview" })` says what the knowledge base holds,
+  how far to trust each record, how they link and which tool reads each. Work the steps out with the person.
 - `getCodeStructure({ application, route, codebase, part: "chain" })`: the middleware in front of an entry point
   (authentication, identity, tenant setup), with exposure.
 - `getDataLineage({ application, entity, attribute })`: the code and entry points that read, write or
@@ -71,6 +74,7 @@ whole skill). Give a helper the sections its work needs, not the whole skill.
 | "review the findings", "security review", "prioritize the issues", "plan the fixes", after Flows | `code-security-review` (groups findings by root cause and pattern, sets levels with reach, suggests priorities for the user to decide, writes fix plans; no code changes) |
 | "check the logging", "audit coverage", "logging and audit", "is <application> logging what audit needs", after Flows | `code-logging` (audit coverage per flow, log-quality findings and groups, a proposed logging policy; on a knowledge base built before log facts it adds them first; no code changes) |
 | "map the access control", "who can call what", "who sees what", "access matrix", "access rules", after Flows (or Screens for a web app) | `code-access` (the application's roles in its words, what each role can do on every traced API, and the Access rules document; for a web app, what each role sees; reads the flows or screens, no code changes) |
+| "performance", "find the slow requests", "reliability", "what happens when a dependency fails", "LLM cost", "where do we call the model", after Flows (a server) | `code-performance` (hot spots from each flow's calls: N+1 queries, unbounded reads, slow calls on a request, missing timeouts, retried writes that repeat, partial writes, model calls in loops or with unbounded context; a short list of findings by priority, P1 first, from the code; on a knowledge base inventoried before call effects it reads only the files on traced paths first; no code changes) |
 | "draw the diagram for flow <route> in <application>", "draw the services diagram for <application>", "draw ER diagram <id> for <application>", "an ER diagram of <classes>", "redraw the diagram" | `code-diagrams` (one diagram on request, for a person, saved on the flow's, the App services or the ER diagrams page) |
 | "write the services overview for <application>", "rewrite the services overview" | `code-structure`, its section "Adding or rewriting the services overview" |
 | "write the flow summaries", "add summaries to the flows" | `code-flows`, its section "Adding summaries to flows already traced" |
