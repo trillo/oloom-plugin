@@ -1,0 +1,102 @@
+{
+ "name": "flutter",
+ "description": "Flutter apps in Dart.",
+ "languages": [
+  "dart"
+ ],
+ "detect": [
+  "(^|\\n)\\s*import\\s+['\\\"]package:flutter/"
+ ],
+ "frameworks": {
+  "flutter": "package:flutter/",
+  "go_router": "package:go_router/",
+  "bloc": "package:(flutter_)?bloc/",
+  "riverpod": "package:(flutter_|hooks_)?riverpod/",
+  "provider": "package:provider/",
+  "dio": "package:dio/",
+  "http": "package:http/",
+  "drift": "package:drift/",
+  "sqflite": "package:sqflite/",
+  "hive": "package:hive"
+ },
+ "main": [
+  {
+   "pattern": "\\brunApp\\s*\\(",
+   "what": "app start"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": "extends\\s+(QueuedI|I)nterceptor\\b|InterceptorsWrapper\\s*\\(",
+   "what": "request interceptor"
+  },
+  {
+   "pattern": "\\bredirect\\s*:",
+   "what": "route guard"
+  },
+  {
+   "pattern": "badCertificateCallback\\b",
+   "what": "certificate check"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "\\bGoRouter\\s*\\(|\\bMaterialApp(\\.router)?\\s*\\(|\\bCupertinoApp\\s*\\(",
+   "what": "app and router setup"
+  },
+  {
+   "pattern": "\\bDio\\s*\\(",
+   "what": "http client setup"
+  },
+  {
+   "pattern": "\\bopenDatabase\\s*\\(|Hive\\.init",
+   "what": "database setup"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "\\b(GoRoute|ShellRoute|StatefulShellRoute)\\b",
+   "what": "route"
+  },
+  {
+   "pattern": "Navigator\\.(of|push|pop)\\w*\\s*\\(",
+   "what": "navigator call"
+  },
+  {
+   "pattern": "\\bshow(ModalBottomSheet|Dialog)\\s*",
+   "what": "sheet or dialog"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "\\bon(Pressed|Tap|LongPress|Submitted|Refresh)\\s*:",
+   "what": "user action handler",
+   "type": "ui"
+  },
+  {
+   "pattern": "FirebaseMessaging\\.\\w+|onBackgroundMessage\\s*\\(",
+   "what": "push handler",
+   "type": "event"
+  },
+  {
+   "pattern": "Workmanager\\s*\\(\\s*\\)",
+   "what": "background work",
+   "type": "schedule"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "\\bMethodChannel\\s*\\(",
+   "what": "native channel"
+  }
+ ],
+ "config": {
+  "files": [
+   "(^|/)pubspec\\.yaml$",
+   "(^|/)analysis_options\\.yaml$"
+  ],
+  "keys": [
+   "dart-define"
+  ]
+ }
+}

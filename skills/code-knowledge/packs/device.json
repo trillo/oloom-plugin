@@ -1,0 +1,75 @@
+{
+ "name": "device",
+ "description": "Device markers used with every mobile pack: stored data, web views, permissions, build settings, links to other apps. Key names only.",
+ "languages": [
+  "swift",
+  "objective-c",
+  "kotlin",
+  "java",
+  "javascript",
+  "typescript",
+  "dart",
+  "xml"
+ ],
+ "detect": [
+  "(^|\\n)\\s*import\\s+(SwiftUI|UIKit|WidgetKit)\\b",
+  "#import\\s+<UIKit/",
+  "(^|\\n)\\s*import\\s+androidx?\\.",
+  "com\\.android\\.application|com\\.android\\.library",
+  "from ['\\\"](react-native|expo|expo-router)['\\\"]",
+  "\\\"react-native\\\"\\s*:",
+  "(^|\\n)\\s*import\\s+['\\\"]package:flutter/"
+ ],
+ "browser": [
+  {
+   "pattern": "\\bUserDefaults\\b|@AppStorage\\b|\\bgetSharedPreferences\\s*\\(|\\bSharedPreferences\\b|\\bpreferencesDataStore\\b|\\bAsyncStorage\\.|\\bnew MMKV\\s*\\(",
+   "what": "preferences",
+   "type": "device-data"
+  },
+  {
+   "pattern": "\\bSecItem(Add|CopyMatching|Update|Delete)\\b|\\bEncryptedSharedPreferences\\b|AndroidKeyStore|\\bSecureStore\\.|\\bFlutterSecureStorage\\b|['\\\"]react-native-keychain['\\\"]",
+   "what": "secure storage",
+   "type": "device-data"
+  },
+  {
+   "pattern": "\\bNSPersistentContainer\\s*\\(|\\.modelContainer\\s*\\(|\\bRoom\\.databaseBuilder\\s*\\(|\\bSQLiteOpenHelper\\b|\\bopenDatabase(Sync|Async)?\\s*\\(|\\btry\\s+Realm\\s*\\(",
+   "what": "local database",
+   "type": "device-data"
+  },
+  {
+   "pattern": "\\bWKWebView\\s*\\(|\\bWebView\\s*\\(|<WebView\\b|\\bWebViewController\\s*\\(|addJavascriptInterface\\s*\\(|addScriptMessageHandler",
+   "what": "web view",
+   "type": "web-view"
+  },
+  {
+   "pattern": "loadHTMLString\\s*\\(|loadDataWithBaseURL\\s*\\(|evaluateJavaScript\\s*\\(|evaluateJavascript\\s*\\(|injectedJavaScript\\b",
+   "what": "html or script in a web view",
+   "type": "raw-html"
+  },
+  {
+   "pattern": "<uses-permission\\b|request(WhenInUse|Always)Authorization|requestAccess\\s*\\(|requestPermissions?\\s*\\(|PermissionsAndroid\\.|RequestPermission\\s*\\(",
+   "what": "permission",
+   "type": "permission"
+  },
+  {
+   "pattern": "\\bBuildConfig\\.[A-Z]\\w+|Bundle\\.main\\.(object|infoDictionary)|process\\.env\\.EXPO_PUBLIC_\\w+|String\\.fromEnvironment\\s*\\(",
+   "what": "setting built into the app",
+   "type": "build-setting"
+  },
+  {
+   "pattern": "UIApplication\\.shared\\.open\\s*\\(|\\bLinking\\.openURL\\s*\\(|\\blaunchUrl\\s*\\(|Intent\\s*\\(\\s*Intent\\.ACTION_VIEW",
+   "what": "opens another app or address",
+   "type": "navigation"
+  },
+  {
+   "pattern": "\\bUIPasteboard\\b|\\bClipboardManager\\b|\\bClipboard\\.set",
+   "what": "clipboard",
+   "type": "shared"
+  },
+  {
+   "pattern": "allowsArbitraryLoads|usesCleartextTraffic\\s*=\\s*\\\"true\\\"|cleartextTrafficPermitted\\s*=\\s*\\\"true\\\"",
+   "what": "plain http allowed",
+   "type": "transport"
+  }
+ ]
+}

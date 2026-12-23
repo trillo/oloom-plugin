@@ -234,15 +234,16 @@ export function check(bootPath) {
   }
   for (const p of b.domainPacks) if (!PACK_RE.test(p)) problems.push(`Domain pack "${p}" is not a valid name`);
 
-  // Kind: "Server" (default) or "Web app"; sent to createKbApplication as server | web-app.
+  // Kind: "Server" (default), "Web app" or "Mobile app"; sent to createKbApplication as server | web-app | mobile-app.
   const kindText = (b.kindText || "").trim().toLowerCase().replace(/[\s_]+/g, "-");
-  const kind = !kindText || /^server/.test(kindText) ? "server" : /^web(-?app)?$/.test(kindText) ? "web-app" : null;
-  if (!kind) problems.push(`Kind "${b.kindText}" must be Server or Web app`);
+  const kind = !kindText || /^server/.test(kindText) ? "server" : /^web(-?app)?$/.test(kindText) ? "web-app"
+    : /^mobile(-?app)?$/.test(kindText) ? "mobile-app" : null;
+  if (!kind) problems.push(`Kind "${b.kindText}" must be Server, Web app or Mobile app`);
   if (kind === "server" && b.serversItCalls.length) {
-    warnings.push("Servers it calls is for a web app; set Kind: Web app or remove the section");
+    warnings.push("Servers it calls is for a web or mobile app; set Kind: Web app or Mobile app, or remove the section");
   }
-  if (kind === "web-app" && !b.serversItCalls.length) {
-    warnings.push("A web app's boot file lists the servers it calls (Servers it calls); none are listed");
+  if ((kind === "web-app" || kind === "mobile-app") && !b.serversItCalls.length) {
+    warnings.push("A web or mobile app's boot file lists the servers it calls (Servers it calls); none are listed");
   }
 
   // Starting information: files dropped in oloom_boot/ plus listed paths.

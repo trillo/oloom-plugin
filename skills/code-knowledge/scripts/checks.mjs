@@ -22,7 +22,7 @@ export const CHECKS_VERSION = "checks@0.2";
 export const MAX_LINES_PER_RULE = 5;
 
 const CODE = new Set(["java", "kotlin", "scala", "groovy", "python", "javascript", "typescript", "go", "ruby", "php",
-  "csharp", "rust", "swift", "vue", "svelte", "c", "cpp", "shell", "powershell", "html"]);
+  "csharp", "rust", "swift", "objective-c", "dart", "vue", "svelte", "c", "cpp", "shell", "powershell", "html"]);
 const CONFIG = new Set(["yaml", "properties", "json", "xml", "toml", "ini", "terraform", "docker"]);
 const TEST = /(^|\/)(test|tests|__tests__|spec|specs|testdata|fixtures?)\/|(Test|Tests|Spec|IT)\.\w+$|[._-](test|spec)\.\w+$/;
 const COMMENT = /^\s*(\/\/|#(?!\[)|\*|\/\*|<!--|--\s)/;

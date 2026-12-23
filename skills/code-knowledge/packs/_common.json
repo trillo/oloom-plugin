@@ -21,7 +21,10 @@
   "mix.exs",
   "build.sbt",
   "CMakeLists.txt",
-  "Makefile"
+  "Makefile",
+  "pubspec.yaml",
+  "Podfile",
+  "Package.swift"
  ],
  "runFiles": [
   "Dockerfile",

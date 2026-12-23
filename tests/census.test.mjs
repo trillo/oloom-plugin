@@ -210,3 +210,104 @@ window.addEventListener("message", (e) => handle(e.data));
   assert.ok(cb.detail.mains.some((m) => m.kind === "app mount"));
   assert.deepEqual(cb.summary.browser, { "browser-data": 1, "raw-html": 1, "build-setting": 1, message: 1 });
 });
+
+const setOf = (list, k = "what") => new Set(list.map((x) => x[k]));
+
+test("mobile packs: iOS in Swift", () => {
+  const app = join(mkdtempSync(join(tmpdir(), "census-ios-")), "shop-ios");
+  write(app, "Package.swift", "// swift-tools-version:5.9\n");
+  write(app, "Shop/ShopApp.swift", `// The app
+import SwiftUI
+
+@main
+struct ShopApp: App {
+  var body: some Scene { WindowGroup { TabView { OrdersView() } }.backgroundTask(.appRefresh("sync")) { } }
+}
+`);
+  write(app, "Shop/OrdersView.swift", `import SwiftUI
+struct OrdersView: View {
+  @AppStorage("lastTab") var lastTab = ""
+  var body: some View {
+    NavigationStack { Button("Refresh") { load() } }
+      .onOpenURL { open($0) }
+  }
+}
+func token() { SecItemCopyMatching(query, &item) }
+`);
+  const [cb] = census([{ name: "shop-ios", folder: app }]).codebases;
+  assert.ok(cb.summary.packs.includes("ios") && cb.summary.packs.includes("device"), cb.summary.packs.join());
+  assert.ok(!cb.summary.packs.includes("browser"));
+  assert.ok(cb.summary.frameworks.includes("swiftui"));
+  assert.ok(setOf(cb.detail.mains, "kind").has("app start"));
+  assert.ok(setOf(cb.detail.routes).has("navigation stack") && setOf(cb.detail.routes).has("tab bar"));
+  const entries = setOf(cb.detail.entries);
+  for (const e of ["user action handler", "link handler", "background work"]) assert.ok(entries.has(e), e);
+  assert.deepEqual(cb.summary.browser, { "device-data": 2 });
+});
+
+test("mobile packs: Android in Kotlin, with its manifest", () => {
+  const app = join(mkdtempSync(join(tmpdir(), "census-android-")), "shop-android");
+  write(app, "build.gradle.kts", `plugins { id("com.android.application") }\n`);
+  write(app, "src/main/AndroidManifest.xml", `<manifest>
+  <uses-permission android:name="android.permission.CAMERA" />
+  <application android:usesCleartextTraffic="true">
+    <activity android:name=".MainActivity" android:exported="true">
+      <action android:name="android.intent.action.MAIN" />
+    </activity>
+  </application>
+</manifest>
+`);
+  write(app, "src/main/java/acme/MainActivity.kt", `package acme
+import androidx.compose.material3.Button
+import retrofit2.Retrofit
+class MainActivity : ComponentActivity() {
+  fun nav() { NavHost(c, "orders") { composable("orders") { Button(onClick = { save() }) { } } } }
+  val prefs = getSharedPreferences("app", 0)
+  val api = Retrofit.Builder()
+}
+class SyncWorker(c: Context) : CoroutineWorker(c, p)
+`);
+  const [cb] = census([{ name: "shop-android", folder: app }]).codebases;
+  assert.ok(cb.summary.packs.includes("android") && cb.summary.packs.includes("device"), cb.summary.packs.join());
+  assert.ok(cb.summary.frameworks.includes("compose") && cb.summary.frameworks.includes("retrofit"));
+  assert.ok(setOf(cb.detail.mains, "kind").has("launcher activity"));
+  assert.ok(setOf(cb.detail.routes).has("compose route") && setOf(cb.detail.routes).has("activity or fragment"));
+  assert.deepEqual(cb.summary.browser, { permission: 1, transport: 1, "device-data": 1 });
+  assert.ok(setOf(cb.detail.entries, "type").has("schedule"));
+});
+
+test("mobile packs: React Native and Flutter", () => {
+  const base = mkdtempSync(join(tmpdir(), "census-rn-"));
+  const rn = join(base, "shop-rn"), fl = join(base, "shop-flutter");
+  write(rn, "package.json", JSON.stringify({ name: "shop-rn", dependencies: { "react-native": "0.80" } }));
+  write(rn, "App.tsx", `import React from "react";
+import { Pressable } from "react-native";
+import { NavigationContainer } from "@react-navigation/native";
+export default function App() {
+  return <NavigationContainer linking={linking}><Stack.Screen name="Orders" /><Pressable onPress={() => send()} /></NavigationContainer>;
+}
+AsyncStorage.setItem("token", t);
+`);
+  write(fl, "pubspec.yaml", "name: shop\n");
+  write(fl, "lib/main.dart", `import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+void main() => runApp(const App());
+final router = GoRouter(routes: [
+  GoRoute(path: '/orders', builder: (c, s) => ElevatedButton(onPressed: load, child: x)),
+]);
+final storage = FlutterSecureStorage();
+`);
+  const [a, b] = census([{ name: "shop-rn", folder: rn }, { name: "shop-flutter", folder: fl }]).codebases;
+  assert.ok(a.summary.packs.includes("react-native") && a.summary.frameworks.includes("react-navigation"), a.summary.packs.join());
+  assert.ok(setOf(a.detail.routes).has("navigator screen") && setOf(a.detail.entries).has("user action handler"));
+  assert.deepEqual(a.summary.browser, { "device-data": 1 });
+  assert.ok(b.summary.packs.includes("flutter") && b.summary.frameworks.includes("go_router"), b.summary.packs.join());
+  assert.equal(b.summary.languages.dart, 1);
+  assert.ok(setOf(b.detail.mains, "kind").has("app start") && setOf(b.detail.routes).has("route"));
+  assert.deepEqual(b.summary.browser, { "device-data": 1 });
+});
+
+test("a server's census doesn't pick up the mobile packs", () => {
+  const out = census([{ name: "shop-api", folder: fixture().app }]).codebases[0];
+  for (const p of ["ios", "android", "react-native", "flutter", "device"]) assert.ok(!out.summary.packs.includes(p), p);
+});

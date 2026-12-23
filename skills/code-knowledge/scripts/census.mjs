@@ -35,7 +35,7 @@ const MAX_LIST = 400;
 const IMPORT = /^\s*(import|package|using|from\s+\S+\s+import|require\s*\()\b/;
 const COMMENT = /^\s*(\/\/|\/?\*|#(?!\[)|--\s)/; // comment lines (not Rust #[attr], not C# [attr])
 const CODE_LANGS = new Set(["java", "kotlin", "scala", "groovy", "python", "javascript", "typescript", "go", "ruby",
-  "php", "csharp", "c", "cpp", "rust", "swift", "objective-c", "vue", "svelte"]);
+  "php", "csharp", "c", "cpp", "rust", "swift", "objective-c", "dart", "vue", "svelte"]);
 const SECRETISH = /((?:pass(?:word)?|secret|token|api[_-]?key|credential|private[_-]?key)\w*\s*[=:]\s*)\S+/gi;
 
 // Python-style "(?i)" prefix → JS flag.
@@ -144,7 +144,7 @@ export function censusOne(name, folder, { excludes = [], packs, local }) {
     const p = f.path;
     const isBuild = anyGlob(buildRes, p), isRun = anyGlob(runRes, p);
     if (anyGlob(docRes, p)) push(d.docs, p);
-    if (!isBuild && !isRun && !CODE_LANGS.has(f.language) && !anyGlob(schemaRes, p) && !active.some((a) => a.configFiles.some((re) => re.test(p)))) continue;
+    if (!isBuild && !isRun && !CODE_LANGS.has(f.language) && !anyGlob(schemaRes, p) && !active.some((a) => a.configFiles.some((re) => re.test(p)) || (f.language === "xml" && a.languages.has("xml")))) continue;
     const t = text(p);
     const lines = t.split("\n");
 
@@ -186,8 +186,10 @@ export function censusOne(name, folder, { excludes = [], packs, local }) {
       break;
     }
 
-    if (!CODE_LANGS.has(f.language)) continue;
     const mine = active.filter((a) => a.languages.has(f.language));
+    // XML counts as code only where a pack reads it (an Android manifest, a navigation graph)
+    const markup = f.language === "xml" && mine.length > 0;
+    if (!CODE_LANGS.has(f.language) && !markup) continue;
     for (const a of mine) for (const [fw, re] of a.frameworks) if (!frameworks.has(fw) && re.test(t)) frameworks.add(fw);
 
     let packMain = false, packMw = false;
@@ -202,10 +204,11 @@ export function censusOne(name, folder, { excludes = [], packs, local }) {
         for (const m of a.entry) if (m.re.test(ln)) push(d.entries, { ...at, what: m.what, type: m.type || "other", pack: a.name });
         for (const m of a.wiring) if (m.re.test(ln)) push(d.wiring, { ...at, what: m.what, pack: a.name, text: redact(ln) });
         for (const m of a.schema) if (m.re.test(ln)) push(d.schema, { ...at, what: m.what, pack: a.name });
-        // web apps: browser markers (stored data, raw HTML, messages, navigation, bundled settings); no values
+        // web and mobile apps: browser and device markers (stored data, raw HTML, permissions, bundled settings); no values
         for (const m of a.browser) if (m.re.test(ln)) push(d.browser, { ...at, what: m.what, type: m.type || "other", pack: a.name });
       }
     });
+    if (markup) continue;
     // Suspects no pack explained.
     lines.forEach((ln, i) => {
       if (COMMENT.test(ln)) return;

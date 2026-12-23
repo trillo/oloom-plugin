@@ -1,0 +1,117 @@
+{
+ "name": "ios",
+ "description": "iOS, iPadOS and watchOS apps in Swift or Objective-C: SwiftUI and UIKit.",
+ "languages": [
+  "swift",
+  "objective-c"
+ ],
+ "detect": [
+  "(^|\\n)\\s*import\\s+(SwiftUI|UIKit|WidgetKit)\\b",
+  "#import\\s+<UIKit/"
+ ],
+ "frameworks": {
+  "swiftui": "(^|\\n)\\s*import\\s+SwiftUI\\b",
+  "uikit": "(^|\\n)\\s*import\\s+UIKit\\b|#import\\s+<UIKit/",
+  "tca": "(^|\\n)\\s*import\\s+ComposableArchitecture\\b",
+  "alamofire": "(^|\\n)\\s*import\\s+Alamofire\\b",
+  "coredata": "(^|\\n)\\s*import\\s+CoreData\\b",
+  "swiftdata": "(^|\\n)\\s*import\\s+SwiftData\\b",
+  "realm": "(^|\\n)\\s*import\\s+RealmSwift\\b",
+  "widgetkit": "(^|\\n)\\s*import\\s+WidgetKit\\b"
+ },
+ "main": [
+  {
+   "pattern": "^\\s*@(main|UIApplicationMain)\\b|\\bUIApplicationMain\\s*\\(",
+   "what": "app start"
+  }
+ ],
+ "middleware": [
+  {
+   "pattern": ":\\s*[^{]*\\bRequestInterceptor\\b|\\bURLProtocol\\b",
+   "what": "request interceptor"
+  },
+  {
+   "pattern": "didReceive\\s+challenge\\b|didReceiveChallenge",
+   "what": "certificate check"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "\\bURLSession\\s*\\(\\s*configuration|\\bURLSessionConfiguration\\.",
+   "what": "http client setup"
+  },
+  {
+   "pattern": "\\bNSPersistentContainer\\s*\\(|\\.modelContainer\\s*\\(",
+   "what": "database setup"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "\\bNavigationStack\\b|\\bNavigationSplitView\\b|\\bNavigationView\\b",
+   "what": "navigation stack"
+  },
+  {
+   "pattern": "\\.navigationDestination\\s*\\(",
+   "what": "navigation destination"
+  },
+  {
+   "pattern": "\\bTabView\\b|\\bUITabBarController\\b",
+   "what": "tab bar"
+  },
+  {
+   "pattern": "class\\s+\\w+\\s*:\\s*\\w*ViewController\\b",
+   "what": "view controller"
+  },
+  {
+   "pattern": "\\.(sheet|fullScreenCover)\\s*\\(",
+   "what": "sheet"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "\\bButton\\s*\\(|\\.onTapGesture\\b|@IBAction\\b|\\.onSubmit\\b",
+   "what": "user action handler",
+   "type": "ui"
+  },
+  {
+   "pattern": "\\.onOpenURL\\b|open\\s+url:\\s*URL|continue\\s+userActivity",
+   "what": "link handler",
+   "type": "event"
+  },
+  {
+   "pattern": "didReceiveRemoteNotification|userNotificationCenter\\s*\\(",
+   "what": "push handler",
+   "type": "event"
+  },
+  {
+   "pattern": "BGTaskScheduler\\b|\\.backgroundTask\\s*\\(|performFetchWithCompletionHandler",
+   "what": "background work",
+   "type": "schedule"
+  },
+  {
+   "pattern": "\\bTimelineProvider\\b",
+   "what": "widget",
+   "type": "event"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "@(EnvironmentObject|Environment|StateObject|Observable)\\b",
+   "what": "shared state"
+  }
+ ],
+ "config": {
+  "files": [
+   "(^|/)Info\\.plist$",
+   "\\.entitlements$",
+   "\\.xcconfig$",
+   "(^|/)PrivacyInfo\\.xcprivacy$"
+  ],
+  "keys": [
+   "NSAppTransportSecurity",
+   "CFBundleURLSchemes",
+   "UIBackgroundModes",
+   "NS\\w+UsageDescription"
+  ]
+ }
+}

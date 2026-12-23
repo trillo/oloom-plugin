@@ -1,0 +1,78 @@
+{
+ "name": "react-native",
+ "description": "React Native and Expo apps.",
+ "languages": [
+  "javascript",
+  "typescript"
+ ],
+ "detect": [
+  "from ['\\\"](react-native|expo|expo-router)['\\\"]",
+  "\\\"react-native\\\"\\s*:"
+ ],
+ "frameworks": {
+  "react-native": "['\\\"]react-native['\\\"]",
+  "expo": "['\\\"]expo(-[\\w-]+)?['\\\"]",
+  "react-navigation": "['\\\"]@react-navigation/",
+  "expo-router": "['\\\"]expo-router['\\\"]"
+ },
+ "main": [
+  {
+   "pattern": "AppRegistry\\.registerComponent\\s*\\(|registerRootComponent\\s*\\(",
+   "what": "app start"
+  }
+ ],
+ "registration": [
+  {
+   "pattern": "<NavigationContainer\\b|create(Native)?\\w*(Stack|Tab|Drawer)\\w*Navigator\\s*\\(",
+   "what": "navigation setup"
+  }
+ ],
+ "route": [
+  {
+   "pattern": "<\\w+\\.Screen\\b",
+   "what": "navigator screen"
+  },
+  {
+   "pattern": "\\blinking\\s*[:=]",
+   "what": "deep link configuration"
+  }
+ ],
+ "entry": [
+  {
+   "pattern": "\\bon(Press|LongPress|Submit|Refresh)\\s*=\\s*\\{",
+   "what": "user action handler",
+   "type": "ui"
+  },
+  {
+   "pattern": "Linking\\.(addEventListener|getInitialURL)\\s*\\(",
+   "what": "link handler",
+   "type": "event"
+  },
+  {
+   "pattern": "setBackgroundMessageHandler\\s*\\(|addNotification\\w*Listener\\s*\\(",
+   "what": "push handler",
+   "type": "event"
+  },
+  {
+   "pattern": "TaskManager\\.defineTask\\s*\\(|registerHeadlessTask\\s*\\(",
+   "what": "background work",
+   "type": "schedule"
+  }
+ ],
+ "wiring": [
+  {
+   "pattern": "NativeModules\\b|TurboModuleRegistry\\b",
+   "what": "native module"
+  }
+ ],
+ "config": {
+  "files": [
+   "(^|/)app\\.(json|config\\.(js|ts))$",
+   "(^|/)eas\\.json$",
+   "(^|/)metro\\.config\\.js$"
+  ],
+  "keys": [
+   "EXPO_PUBLIC_"
+  ]
+ }
+}
