@@ -23,6 +23,12 @@ sessionId: "${CLAUDE_SESSION_ID}" })` over the user's coding agents; the one tha
 is it (use the top-level `agentId`, never `sessionAgentId`).
 Never ask for or pass the collector key.
 
+**No agent is fine.** Agents record a person's coding work, and not everyone records it. When `getAgents`
+returns none of the user's own, or none returns this session, leave `agentId` out of every call and go on:
+system skills, knowledge bases, documents, the Tracker and activities work without one. Don't ask the user
+to create an agent or a key. Only the user's own skills ("My") and past work need an agent; say so if they
+ask for those.
+
 ## Only when asked
 
 Dynamic skills must not get in the way of normal work. Use them only when the user explicitly asks:

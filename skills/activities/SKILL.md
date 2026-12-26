@@ -12,7 +12,7 @@ The procedure lives in Oloom as the system skill `activity`. Fetch it with
 send you to an activity's own skill (for example `activity-secure-agent`); fetch that the same way. A rescan of a fix
 ("rescan the fix of security group …", "rescan the logging fix of …") is the `activity` procedure's section "Rescan a
 fix". Don't guess other skill names; when unsure, fetch `cheatsheet`. Resolve
-`agentId` the way the `dynamic-skills` skill does - this session's coding agent. If the call fails (not signed in,
+`agentId` the way the `dynamic-skills` skill does - this session's coding agent (none: leave it out). If the call fails (not signed in,
 or the `oloom` MCP server isn't connected), say so and stop; don't improvise the procedure.
 
 This session's id is `${CLAUDE_SESSION_ID}`: pass it as `sessionId` to `startKbWork` and `saveKbWork`, so the

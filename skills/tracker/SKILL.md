@@ -9,7 +9,7 @@ description: The user's own Tracker in Oloom - items to do, what they wait on, a
 
 The procedure for this skill lives in Oloom as the system skill `tracker`. Fetch it with
 `getSkill({ name: "tracker", agentId })` and follow it exactly. Resolve `agentId` the way the
-`dynamic-skills` skill does - this session's coding agent. If the call fails (not signed in, or the
+`dynamic-skills` skill does - this session's coding agent (none: leave it out). If the call fails (not signed in, or the
 `oloom` MCP server isn't connected), say so and stop; don't improvise the procedure.
 
 This session's id is `${CLAUDE_SESSION_ID}`: pass it as `sessionId` to `saveTrackerItems`, so the item's

@@ -43,7 +43,7 @@ The procedures live in Oloom as system skills. Fetch the one for the step with
 the knowledge base (`application`): the procedure then comes with the section for its kind (a web app, for
 example). Before the knowledge base exists (drafting a boot file), pass `kind` from the boot file's Kind line
 instead (`server`, `web-app` or `mobile-app`). Resolve `agentId` the way the `dynamic-skills` skill
-does — this session's coding agent. Not sure which skill? Fetch `cheatsheet` the same way. If the call fails (not signed in, or the `oloom` MCP server isn't
+does — this session's coding agent; with no agent, leave it out: the whole build works without one. Not sure which skill? Fetch `cheatsheet` the same way. If the call fails (not signed in, or the `oloom` MCP server isn't
 connected), say so and stop; don't improvise the procedure. When `startCodePass` or `startCodeScan` returns
 `skillUpdate`, the skill changed since you fetched it: fetch it again with `getSkill({ name, minVersion: served, ... })`
 and follow the new version from there (a 409 means the deploy is still rolling out: wait a minute and retry).
@@ -52,7 +52,7 @@ hyphens (`aos-3`), so two knowledge bases built over the same repositories in on
 other's manifests, batches or reports. The skills write `<kb>` in their paths for it.
 
 A long build session gets expensive per turn. Before a one-off follow-up (a diagram, one question, a document),
-check `getSessions({ agentId, sessionId: "${CLAUDE_SESSION_ID}" })`: when the session shows `freshSessionAdvised`
+check `getSessions({ agentId, sessionId: "${CLAUDE_SESSION_ID}" })` (skip this check with no agent): when the session shows `freshSessionAdvised`
 (its recent turns cost $1 or more each), suggest doing the follow-up in a fresh session or a helper, with its
 `recentCostPerTurn`, and keep the long session for the pass in progress. Fetch a skill once per session with `sessionId`: that read is its core, and the parts needed only at some
 point (the per-file or per-trace detail, rescans, errors) are listed at its end under "Sections on request"; fetch

@@ -22,7 +22,7 @@ help with:
    (`activities`).
 
 **Not sure how to do something in Oloom?** Fetch the cheatsheet before searching skills or guessing a name:
-`getSkill({ name: "cheatsheet", agentId })`. One page: what a person asks, the skill that does it and the first
+`getSkill({ name: "cheatsheet", agentId })` (leave `agentId` out when the user has no agent). One page: what a person asks, the skill that does it and the first
 calls.
 
 **Guiding rule: the user does not change how they work.** If the user just wants to work, let them.
@@ -47,6 +47,8 @@ Ask once, early:
 
 > **"Do you want to analyze past work, or are you starting new work?"**
 
+- **No agent yet?** The user's coding work isn't recorded, so there is no past work to analyze. Everything else
+  below works without an agent; leave `agentId` out and don't ask for a key.
 - **Analyze past work** → use the **`comprehension`** skill (agents → topics → executions → Q&A).
   For a design document, write-up or history of something already built, use the **`design-doc`**
   skill (the Oloom record joined to git).
